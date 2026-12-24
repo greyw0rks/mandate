@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+.DS_Store
+*.log
+tsconfig.tsbuildinfo
+.atlas
+.impeccable/hook.cache.json
+.env
+.env.local
+.env.*.local
+contracts/target
+contracts/test_snapshots
+.mandate-live*.json

@@ -1,0 +1,35 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "tokenId": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "contractId": "CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ",
+  "wasmHash": "4718b51f8af8e76dee21d6661a1db0a3083642f0c57381f5383b726bfa54fbc3",
+  "deployedAt": "2026-12-23T12:18:35.042Z",
+  "actors": {
+    "admin": "GBSATHM2NNI3QRTHQARU6UKNDSMB27XXVIGDV22EUKQJWZYU55KU6DD6",
+    "customer": "GC4LPMFY37CLZNCZUMWJNAFLUWNAC4LVMH62ZXNEJ2LFMOTIPTIZRAHZ",
+    "merchants": {
+      "reel": {
+        "name": "Reel",
+        "category": "Entertainment",
+        "caller": "GCNRESNRYQAWDVYVD4KAITNLIJ4RZBWOJDBV7AWIAQTFQEJPBSSCUC2S",
+        "payout": "GBQL7OG2732PJ56AYA66PZ43UY6IVUAO6OSEMOMQXU6P7QJ2ZJUIGVQF"
+      },
+      "quill": {
+        "name": "Quill",
+        "category": "Software",
+        "caller": "GBEOBABER5LUOV56OY7ZO7DN4ANHESR3STMTQPYNPTBO3QASW3GQ6J3T",
+        "payout": "GCNJNFP7P6EONRAAHWL2TR32K7BFOZWORLRN5FGV5SWHQYRDOQM7P7UI"
+      },
+      "stack": {
+        "name": "Stack",
+        "category": "Infrastructure",
+        "caller": "GD5C2LU5WVF7EDIUORG5T5WGH4KFDNIHPLXQ5F265U7Z5NEEXUWIRNJO",
+        "payout": "GDS63IG6WFVMU2WSYBXWY57M7NPHZE2WH3PZNNG42U63P66UHHQAFGHZ"
+      }
+    }
+  }
+}

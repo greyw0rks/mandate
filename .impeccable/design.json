@@ -1,0 +1,518 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T07:59:20Z",
+  "title": "Design System: MANDATE",
+  "extensions": {
+    "colorMeta": {
+      "forest": {
+        "role": "secondary",
+        "displayName": "Forest",
+        "canonical": "#10291b",
+        "tonalRamp": [
+          "#040e07",
+          "#192b20",
+          "#334b3d",
+          "#557060",
+          "#7b9785",
+          "#a4bfae",
+          "#cae2d2",
+          "#e3f3e9"
+        ]
+      },
+      "pine": {
+        "role": "secondary",
+        "displayName": "Pine",
+        "canonical": "#203d2c",
+        "tonalRamp": [
+          "#030e07",
+          "#172c1f",
+          "#314c3c",
+          "#53715e",
+          "#789884",
+          "#a1c0ac",
+          "#c8e2d1",
+          "#e1f4e8"
+        ]
+      },
+      "moss": {
+        "role": "secondary",
+        "displayName": "Moss",
+        "canonical": "#526d3d",
+        "tonalRamp": [
+          "#050f00",
+          "#1a2c0a",
+          "#354d22",
+          "#577342",
+          "#7d9a68",
+          "#a6c291",
+          "#cce4bb",
+          "#e4f5d8"
+        ]
+      },
+      "olive": {
+        "role": "secondary",
+        "displayName": "Olive",
+        "canonical": "#789454",
+        "tonalRamp": [
+          "#050f00",
+          "#1b2d00",
+          "#374e11",
+          "#597334",
+          "#7e9a5a",
+          "#a7c385",
+          "#cce5b1",
+          "#e4f6d1"
+        ]
+      },
+      "sage": {
+        "role": "secondary",
+        "displayName": "Sage",
+        "canonical": "#a6bc83",
+        "tonalRamp": [
+          "#070e00",
+          "#1f2b03",
+          "#3b4c1a",
+          "#5e713b",
+          "#839861",
+          "#acc18b",
+          "#d1e3b5",
+          "#e7f4d4"
+        ]
+      },
+      "pistachio": {
+        "role": "primary",
+        "displayName": "Pistachio",
+        "canonical": "#a2ce73",
+        "tonalRamp": [
+          "#031000",
+          "#152f00",
+          "#2e5000",
+          "#507717",
+          "#759e44",
+          "#9ec772",
+          "#c5e9a2",
+          "#dff9c7"
+        ]
+      },
+      "porcelain": {
+        "role": "neutral",
+        "displayName": "Porcelain",
+        "canonical": "#f4f7e9",
+        "tonalRamp": [
+          "#0b0c07",
+          "#26271f",
+          "#44463c",
+          "#686a5e",
+          "#8e9184",
+          "#b6b9ac",
+          "#dadcd1",
+          "#eeefe8"
+        ]
+      },
+      "ivory": {
+        "role": "neutral",
+        "displayName": "Ivory",
+        "canonical": "#fcfdf7",
+        "tonalRamp": [
+          "#0b0b09",
+          "#262723",
+          "#454541",
+          "#696964",
+          "#8f908a",
+          "#b7b8b3",
+          "#dadbd7",
+          "#eeefeb"
+        ]
+      },
+      "carbon": {
+        "role": "neutral",
+        "displayName": "Carbon",
+        "canonical": "#0c0d0c",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262726",
+          "#444544",
+          "#686968",
+          "#8e8f8e",
+          "#b6b8b6",
+          "#dadbda",
+          "#eeefee"
+        ]
+      },
+      "charcoal": {
+        "role": "neutral",
+        "displayName": "Charcoal",
+        "canonical": "#292b29",
+        "tonalRamp": [
+          "#0a0b0a",
+          "#252725",
+          "#444644",
+          "#676a67",
+          "#8d908d",
+          "#b6b8b6",
+          "#d9dbd9",
+          "#edefed"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#363836",
+        "tonalRamp": [
+          "#0a0b0a",
+          "#252725",
+          "#444644",
+          "#676a67",
+          "#8d908d",
+          "#b6b8b6",
+          "#d9dbd9",
+          "#edefed"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#121712",
+        "tonalRamp": [
+          "#090c09",
+          "#242824",
+          "#414741",
+          "#656b65",
+          "#8b918b",
+          "#b3b9b3",
+          "#d7dcd7",
+          "#ecf0ec"
+        ]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Success",
+        "canonical": "#a2ce73",
+        "tonalRamp": [
+          "#031000",
+          "#152f00",
+          "#2e5000",
+          "#507717",
+          "#759e44",
+          "#9ec772",
+          "#c5e9a2",
+          "#dff9c7"
+        ]
+      },
+      "active": {
+        "role": "semantic",
+        "displayName": "Active",
+        "canonical": "#b6d68e",
+        "tonalRamp": [
+          "#050f00",
+          "#1b2d00",
+          "#364e09",
+          "#58742f",
+          "#7d9b55",
+          "#a6c381",
+          "#cce5ad",
+          "#e4f6cf"
+        ]
+      },
+      "pending": {
+        "role": "semantic",
+        "displayName": "Pending",
+        "canonical": "#e7c779",
+        "tonalRamp": [
+          "#150800",
+          "#372200",
+          "#5b4000",
+          "#826408",
+          "#aa8b3c",
+          "#d2b46c",
+          "#f1d89d",
+          "#ffedc4"
+        ]
+      },
+      "declined": {
+        "role": "semantic",
+        "displayName": "Declined",
+        "canonical": "#e78d80",
+        "tonalRamp": [
+          "#1f0000",
+          "#480f0a",
+          "#732a22",
+          "#9f4d42",
+          "#ca7367",
+          "#f39d91",
+          "#ffc5ba",
+          "#ffe0d7"
+        ]
+      },
+      "revoked": {
+        "role": "semantic",
+        "displayName": "Revoked",
+        "canonical": "#a5a8a1",
+        "tonalRamp": [
+          "#0a0c09",
+          "#252723",
+          "#444640",
+          "#676a64",
+          "#8d908a",
+          "#b6b9b2",
+          "#d9dcd6",
+          "#edefeb"
+        ]
+      },
+      "pending-settlement": {
+        "role": "semantic",
+        "displayName": "Pending Settlement",
+        "canonical": "#bccfa6",
+        "tonalRamp": [
+          "#070e01",
+          "#202b11",
+          "#3c4b2a",
+          "#5f704a",
+          "#859670",
+          "#adbf99",
+          "#d2e1c1",
+          "#e8f3dc"
+        ]
+      },
+      "settled": {
+        "role": "semantic",
+        "displayName": "Settled",
+        "canonical": "#93c966",
+        "tonalRamp": [
+          "#001000",
+          "#0d3000",
+          "#265200",
+          "#477908",
+          "#6da13e",
+          "#96c96d",
+          "#bfeb9e",
+          "#dbfac4"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Manrope Display",
+        "purpose": "Hero headlines, section titles, dashboard headings and financial figures; tight tracking with tabular numerals."
+      },
+      "body": {
+        "displayName": "Geist Body",
+        "purpose": "Supporting copy, labels, buttons and navigation."
+      },
+      "mono": {
+        "displayName": "IBM Plex Mono",
+        "purpose": "Payment codes, transaction hashes and API/code examples."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shell",
+        "value": "0 36px 100px rgba(0, 0, 0, 0.26)",
+        "purpose": "The application shell only."
+      },
+      {
+        "name": "card",
+        "value": "0 16px 38px rgba(4, 14, 8, 0.18)",
+        "purpose": "Merchant cards and raised cream surfaces."
+      },
+      {
+        "name": "soft",
+        "value": "0 8px 24px rgba(4, 14, 8, 0.14)",
+        "purpose": "Buttons, avatars and small floating controls."
+      },
+      {
+        "name": "selected",
+        "value": "0 0 0 2px rgba(162, 206, 115, 0.78)",
+        "purpose": "The currently inspected card; selection is a ring, not a glow."
+      },
+      {
+        "name": "panel",
+        "value": "0 28px 70px rgba(4, 14, 8, 0.26)",
+        "purpose": "Raised panels that need separation from the forest ground."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Reveals, state changes and card lifts."
+      },
+      {
+        "name": "ease-smooth",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Background and utility transitions."
+      },
+      {
+        "name": "fast",
+        "value": "220ms",
+        "purpose": "Hover, press and small control transitions."
+      },
+      {
+        "name": "navigation",
+        "value": "280ms",
+        "purpose": "Navigation link transitions."
+      },
+      {
+        "name": "panel",
+        "value": "340ms",
+        "purpose": "Panel and merchant card transitions."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "dashboard-collapse",
+        "value": "1080px"
+      },
+      {
+        "name": "shell-compact",
+        "value": "900px"
+      },
+      {
+        "name": "mobile",
+        "value": "720px"
+      },
+      {
+        "name": "nav-scroll",
+        "value": "620px"
+      },
+      {
+        "name": "compact",
+        "value": "520px"
+      },
+      {
+        "name": "tiny",
+        "value": "420px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Lime Button",
+      "kind": "button",
+      "refersTo": "button-lime",
+      "description": "The single confirmation color for the primary next step.",
+      "html": "<button class=\"ds-btn ds-btn--lime\" type=\"button\">Confirm payment</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 11px 20px; border-radius: 999px; border: 1px solid transparent; font-family: \"Geist Variable\", \"Geist\", \"DM Sans\", sans-serif; font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; white-space: nowrap; cursor: pointer; transition: transform 220ms cubic-bezier(.22, 1, .36, 1), background 240ms ease, border-color 240ms ease, color 240ms ease, box-shadow 240ms ease; } .ds-btn:hover:not(:disabled) { transform: translateY(-1px); } .ds-btn:active:not(:disabled) { transform: translateY(0) scale(.985); } .ds-btn:focus-visible { outline: 2px solid #a2ce73; outline-offset: 3px; } .ds-btn:disabled { cursor: not-allowed; opacity: .48; } .ds-btn--lime { background: linear-gradient(180deg, #b4da88, #a2ce73); color: #102112; border-color: rgba(255, 255, 255, .24); box-shadow: 0 10px 24px rgba(66, 104, 38, .28), inset 0 1px 0 rgba(255, 255, 255, .5); } .ds-btn--lime:hover:not(:disabled) { background: linear-gradient(180deg, #bfe295, #abda7e); box-shadow: 0 14px 30px rgba(66, 104, 38, .34), inset 0 1px 0 rgba(255, 255, 255, .55); }"
+    },
+    {
+      "name": "Black Button",
+      "kind": "button",
+      "refersTo": "button-black",
+      "description": "Secondary primary action on cream or olive surfaces.",
+      "html": "<button class=\"ds-btn ds-btn--black\" type=\"button\">Review mandate</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 11px 20px; border-radius: 999px; border: 1px solid transparent; font-family: \"Geist Variable\", \"Geist\", \"DM Sans\", sans-serif; font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; white-space: nowrap; cursor: pointer; transition: transform 220ms cubic-bezier(.22, 1, .36, 1), background 240ms ease, border-color 240ms ease, color 240ms ease, box-shadow 240ms ease; } .ds-btn:hover:not(:disabled) { transform: translateY(-1px); } .ds-btn:active:not(:disabled) { transform: translateY(0) scale(.985); } .ds-btn:focus-visible { outline: 2px solid #a2ce73; outline-offset: 3px; } .ds-btn:disabled { cursor: not-allowed; opacity: .48; } .ds-btn--black { background: #0c0d0c; color: #fcfdf7; box-shadow: 0 12px 26px rgba(4, 14, 8, .26), inset 0 1px 0 rgba(255, 255, 255, .12); } .ds-btn--black:hover:not(:disabled) { background: #171917; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Low-emphasis action inside dark panels and dense controls.",
+      "html": "<button class=\"ds-btn ds-btn--quiet\" type=\"button\">Copy code</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 11px 20px; border-radius: 999px; border: 1px solid transparent; font-family: \"Geist Variable\", \"Geist\", \"DM Sans\", sans-serif; font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; white-space: nowrap; cursor: pointer; transition: transform 220ms cubic-bezier(.22, 1, .36, 1), background 240ms ease, border-color 240ms ease, color 240ms ease, box-shadow 240ms ease; } .ds-btn:hover:not(:disabled) { transform: translateY(-1px); } .ds-btn:active:not(:disabled) { transform: translateY(0) scale(.985); } .ds-btn:focus-visible { outline: 2px solid #a2ce73; outline-offset: 3px; } .ds-btn:disabled { cursor: not-allowed; opacity: .48; } .ds-btn--quiet { background: rgba(255, 255, 255, .06); color: rgba(252, 253, 247, .82); border-color: rgba(255, 255, 255, .12); } .ds-btn--quiet:hover:not(:disabled) { background: rgba(255, 255, 255, .12); }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive confirmation only; muted coral, never solid red.",
+      "html": "<button class=\"ds-btn ds-btn--danger\" type=\"button\">Revoke mandate</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; padding: 11px 20px; border-radius: 999px; border: 1px solid transparent; font-family: \"Geist Variable\", \"Geist\", \"DM Sans\", sans-serif; font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; white-space: nowrap; cursor: pointer; transition: transform 220ms cubic-bezier(.22, 1, .36, 1), background 240ms ease, border-color 240ms ease, color 240ms ease, box-shadow 240ms ease; } .ds-btn:hover:not(:disabled) { transform: translateY(-1px); } .ds-btn:active:not(:disabled) { transform: translateY(0) scale(.985); } .ds-btn:focus-visible { outline: 2px solid #a2ce73; outline-offset: 3px; } .ds-btn:disabled { cursor: not-allowed; opacity: .48; } .ds-btn--danger { background: linear-gradient(180deg, #ec9d91, #e78d80); color: #2a100c; border-color: rgba(255, 255, 255, .24); box-shadow: 0 10px 22px rgba(126, 52, 38, .24), inset 0 1px 0 rgba(255, 255, 255, .35); }"
+    },
+    {
+      "name": "Circle Button",
+      "kind": "button",
+      "refersTo": "circle-button",
+      "description": "Icon-only 42px circular control with a visible accessible label.",
+      "html": "<button class=\"ds-circle\" type=\"button\" aria-label=\"Open mandate\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button>",
+      "css": ".ds-circle { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); background: rgba(252, 253, 247, .08); color: #fcfdf7; cursor: pointer; transition: transform 220ms cubic-bezier(.22, 1, .36, 1), background 220ms ease, border-color 220ms ease; } .ds-circle:hover { transform: translateY(-1px); background: rgba(252, 253, 247, .16); border-color: rgba(255, 255, 255, .34); } .ds-circle:active { transform: translateY(0) scale(.97); } .ds-circle:focus-visible { outline: 2px solid #a2ce73; outline-offset: 3px; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Labeled field with a 44px target, soft corners and pistachio focus ring.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field__label\">Charge limit</span><input class=\"ds-input\" type=\"text\" inputmode=\"decimal\" value=\"20.00\" aria-describedby=\"ds-limit-hint\"><span class=\"ds-field__hint\" id=\"ds-limit-hint\">Maximum per charge.</span></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; font-family: \"Geist Variable\", \"Geist\", \"DM Sans\", sans-serif; } .ds-field__label { font-size: 13px; font-weight: 600; color: rgba(252, 253, 247, .9); } .ds-field__hint { font-size: 12px; color: rgba(252, 253, 247, .5); } .ds-input { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(252, 253, 247, .06); color: #fcfdf7; font: inherit; font-size: 14px; transition: border-color 200ms ease, background 200ms ease, box-shadow 200ms ease; } .ds-input::placeholder { color: rgba(252, 253, 247, .38); } .ds-input:hover { background: rgba(252, 253, 247, .09); } .ds-input:focus { outline: none; border-color: rgba(162, 206, 115, .72); box-shadow: 0 0 0 3px rgba(162, 206, 115, .14); } .ds-input:disabled { opacity: .48; cursor: not-allowed; }"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Compact status with a dot; active, pending and declined states stay text-legible.",
+      "html": "<div class=\"ds-pill-row\"><span class=\"ds-pill ds-pill--active\"><span class=\"ds-pill__dot\"></span>Active</span><span class=\"ds-pill ds-pill--pending\"><span class=\"ds-pill__dot\"></span>Pending</span><span class=\"ds-pill ds-pill--declined\"><span class=\"ds-pill__dot\"></span>Declined</span></div>",
+      "css": ".ds-pill-row { display: flex; flex-wrap: wrap; gap: 8px; } .ds-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; border: 1px solid transparent; font-family: \"Geist Variable\", \"Geist\", \"DM Sans\", sans-serif; font-size: 11.5px; font-weight: 600; line-height: 1; white-space: nowrap; background: rgba(252, 253, 247, .08); color: rgba(252, 253, 247, .82); } .ds-pill__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; } .ds-pill--active { background: rgba(182, 214, 142, .16); border-color: rgba(182, 214, 142, .36); color: #c3e09d; } .ds-pill--pending { background: rgba(231, 199, 121, .13); border-color: rgba(231, 199, 121, .34); color: #ecd08e; } .ds-pill--declined { background: rgba(231, 141, 128, .14); border-color: rgba(231, 141, 128, .34); color: #f1a99f; }"
+    },
+    {
+      "name": "Merchant Card",
+      "kind": "card",
+      "refersTo": "merchant-card",
+      "description": "Cream obligation card that lifts 4px on hover and uses a pistachio ring when selected.",
+      "html": "<article class=\"ds-merchant-card\" tabindex=\"0\"><div class=\"ds-merchant-card__head\"><span class=\"ds-merchant-mark\">R</span><div><p class=\"ds-merchant-card__name\">Reel</p><p class=\"ds-merchant-card__meta\">Monthly · 20 USDC</p></div><span class=\"ds-pill ds-pill--active\"><span class=\"ds-pill__dot\"></span>Active</span></div><div class=\"ds-merchant-card__foot\"><div><p class=\"ds-merchant-card__label\">Next charge</p><p class=\"ds-merchant-card__amount\">20.00 <span>USDC</span></p></div><button class=\"ds-card-action\" type=\"button\" aria-label=\"Open Reel mandate\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button></div></article>",
+      "css": ".ds-merchant-card { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 228px; padding: 22px; border-radius: 30px; background: linear-gradient(160deg, #f8faef, #f4f7e9 58%, #edf2df); color: #101210; border: 1px solid rgba(255, 255, 255, .45); box-shadow: 0 16px 38px rgba(4, 14, 8, .18), inset 0 1px 0 rgba(255, 255, 255, .8); cursor: pointer; transition: transform 350ms cubic-bezier(.22, 1, .36, 1), box-shadow 350ms cubic-bezier(.22, 1, .36, 1); font-family: \"Geist Variable\", \"Geist\", \"DM Sans\", sans-serif; } .ds-merchant-card:hover { transform: translateY(-4px); box-shadow: 0 24px 48px rgba(4, 14, 8, .24), inset 0 1px 0 rgba(255, 255, 255, .8); } .ds-merchant-card:focus-visible { outline: 2px solid #a2ce73; outline-offset: 3px; } .ds-merchant-card__head { display: flex; align-items: center; gap: 11px; } .ds-merchant-card__head > div { min-width: 0; flex: 1; } .ds-merchant-mark { display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 15px; background: linear-gradient(145deg, #eef3e2, #c6d4ad); border: 1px solid rgba(12, 13, 12, .12); font-family: \"Manrope Variable\", \"Manrope\", sans-serif; font-size: 18px; font-weight: 700; color: #263b2a; } .ds-merchant-card__name { margin: 0; font-family: \"Manrope Variable\", \"Manrope\", sans-serif; font-size: 18px; font-weight: 700; letter-spacing: -.03em; } .ds-merchant-card__meta { margin: 2px 0 0; font-size: 12px; color: rgba(18, 23, 18, .62); } .ds-pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(82, 109, 61, .24); background: rgba(82, 109, 61, .13); color: #31532e; font-size: 11.5px; font-weight: 600; line-height: 1; white-space: nowrap; } .ds-pill__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; } .ds-merchant-card__foot { display: flex; align-items: end; justify-content: space-between; gap: 12px; } .ds-merchant-card__label { margin: 0 0 4px; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgba(18, 23, 18, .56); } .ds-merchant-card__amount { margin: 0; font-family: \"Manrope Variable\", \"Manrope\", sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -.055em; font-variant-numeric: tabular-nums; } .ds-merchant-card__amount span { font-size: .42em; vertical-align: .7em; letter-spacing: .02em; color: rgba(18, 23, 18, .58); } .ds-card-action { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(12, 13, 12, .14); background: rgba(12, 13, 12, .04); color: #243326; cursor: pointer; transition: transform 220ms cubic-bezier(.22, 1, .36, 1), background 220ms ease; } .ds-card-action:hover { transform: translateY(-1px); background: rgba(12, 13, 12, .09); } .ds-card-action:focus-visible { outline: 2px solid #a2ce73; outline-offset: 3px; }"
+    },
+    {
+      "name": "Nested Inspector Panel",
+      "kind": "card",
+      "refersTo": "nested-panel",
+      "description": "Charcoal inset panel for terms and permissions inside the black inspector.",
+      "html": "<section class=\"ds-nested\"><div class=\"ds-nested__head\"><span>Mandate terms</span><span class=\"ds-nested__tag\">20 USDC / charge</span></div><p class=\"ds-nested__copy\">Merchant may charge up to 20 USDC monthly until paused or revoked.</p></section>",
+      "css": ".ds-nested { padding: 16px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, .1); background: linear-gradient(170deg, #2d302d, #252825); color: #fcfdf7; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1); font-family: \"Geist Variable\", \"Geist\", \"DM Sans\", sans-serif; } .ds-nested__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; } .ds-nested__tag { padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(162, 206, 115, .1); color: #c3e09d; font-size: 11px; font-weight: 600; white-space: nowrap; } .ds-nested__copy { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(252, 253, 247, .68); }"
+    },
+    {
+      "name": "Floating Capsule Navigation",
+      "kind": "nav",
+      "refersTo": "nav-capsule",
+      "description": "Translucent top navigation capsule; active link is a black pill with a pistachio icon.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-nav__link ds-nav__link--active\" href=\"#\">Dashboard</a><a class=\"ds-nav__link\" href=\"#\">Activity</a><a class=\"ds-nav__link\" href=\"#\">Developers</a></nav>",
+      "css": ".ds-nav { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 5px; border-radius: 999px; background: rgba(18, 42, 27, .26); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); overflow-x: auto; font-family: \"Geist Variable\", \"Geist\", \"DM Sans\", sans-serif; } .ds-nav__link { display: inline-flex; align-items: center; gap: 7px; padding: 10px 15px; border-radius: 999px; color: rgba(252, 253, 247, .85); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background 280ms cubic-bezier(.22, 1, .36, 1), color 280ms cubic-bezier(.22, 1, .36, 1), transform 200ms cubic-bezier(.22, 1, .36, 1); } .ds-nav__link:hover { background: rgba(12, 13, 12, .2); color: #fff; } .ds-nav__link:focus-visible { outline: 2px solid #a2ce73; outline-offset: 3px; } .ds-nav__link--active { background: #090a09; color: #fff; box-shadow: 0 8px 20px rgba(5, 12, 8, .26), inset 0 1px 0 rgba(255, 255, 255, .12); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Botanical Glass",
+    "overview": "Botanical Glass: deep forest-green textured paper, one large translucent olive application shell, carbon-black financial workspaces, cream merchant cards and pistachio confirmations. Editorial fintech typography meets soft brutalism: oversized Manrope figures, tight tracking, generous negative space, thin outlined pills and small circular controls. No neon gradients, glowing borders, generic crypto coins or decorative glass-card stacks.",
+    "keyCharacteristics": [
+      "One translucent olive shell over a textured forest ground; the shell is the only large glass surface.",
+      "Financial work happens on carbon-black panels; merchant obligations sit on cream cards for contrast.",
+      "Pistachio confirms; muted coral explains every decline; amber marks anything waiting on the customer.",
+      "Oversized Manrope figures with tabular numerals; IBM Plex Mono for payment codes, hashes and API examples.",
+      "Soft offset shadows and hairline borders; depth never comes from glow."
+    ],
+    "rules": [
+      {
+        "name": "The One Confirmation Color Rule",
+        "body": "Pistachio is the only color allowed to confirm success or prompt the next step. If two things on a screen both look like primary actions, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Coral Explains Rule",
+        "body": "Declined states always use `#e78d80` and always name the rejected rule; color alone never carries the failure.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep pistachio `#a2ce73` for confirmation and forward action, and use `#e7c779` when something is waiting on the customer.",
+      "Do name the exact rejected rule and confirm balances did not change in every declined state.",
+      "Do use Manrope display figures with tabular numerals for all amounts, and IBM Plex Mono for codes, hashes and API examples.",
+      "Do keep every control labelled; approval, pause and revoke never share an ambiguous icon alone.",
+      "Do show merchant identity, reference, amount, frequency, duration and funding source before activation.",
+      "Do preserve the 44px minimum touch target and the 2px/3px pistachio focus ring everywhere.",
+      "Do verify at 1440, 390 and 320px; the dashboard must keep its order and never overflow horizontally.",
+      "Do honor `prefers-reduced-motion` by removing transforms and staggered reveals while keeping all states and controls intact."
+    ],
+    "donts": [
+      "Don't use neon gradients, glowing borders, generic crypto coins or decorative glass-card stacks.",
+      "Don't introduce a second confirmation color; two competing primary actions means one is wrong.",
+      "Don't let glass blur spread beyond the shell and floating navigation; financial surfaces stay opaque carbon.",
+      "Don't use coral for decoration; it always means a declined or destructive state.",
+      "Don't replace the floating capsule navigation with a desktop sidebar.",
+      "Don't use pure white or pure black for body text; use ivory, ink and the documented low-alpha neutrals.",
+      "Don't animate layout properties except intentional chart bars; reveals and state changes use transform, opacity, color, border-color and box-shadow within 220–420ms using `cubic-bezier(.22,1,.36,1)`.",
+      "Don't treat the payment code as a bearer instrument; activation is always a separate customer approval."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "db79ed434adc869d6c444a8ab6f6bf5345986c2d73ffebbe278d509600d2a4ce"
+  }
+}
