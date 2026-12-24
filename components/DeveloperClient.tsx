@@ -261,7 +261,7 @@ export function DeveloperClient() {
   return (
     <AppShell
       navItems={DEVELOPER_NAV}
-      profileName="Reel Engineering"
+      profileName="ReelRank Engineering"
       profileMeta={live ? `${customerShort} · Live testnet` : "Sandbox key · Testnet"}
     >
       <section className="page-head developer-head">

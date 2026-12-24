@@ -100,7 +100,7 @@ export function MerchantMark({
       </svg>
     );
   const label =
-    merchantId === "reel" ? "Reel" : merchantId === "quill" ? "Quill" : "Stack";
+    merchantId === "reel" ? "ReelRank" : merchantId === "quill" ? "Quill" : "Stack";
   return (
     <span
       className={`merchant-mark merchant-mark--${size} merchant-mark--${tone} merchant-mark--${merchantId}`}

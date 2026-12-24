@@ -43,7 +43,7 @@ const redeploy = flags.has("--redeploy");
 const MERCHANTS = [
   {
     id: "reel",
-    name: "Reel",
+    name: "ReelRank",
     category: "Entertainment",
     envKey: "MANDATE_MERCHANT_REEL",
   },

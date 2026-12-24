@@ -49,7 +49,7 @@ export function AgentDemo() {
 
   const remaining = BUDGET - spent;
 
-  const purchase = (merchant: "Stack" | "Quill" | "Reel", amount: number) => {
+  const purchase = (merchant: "Stack" | "Quill" | "ReelRank", amount: number) => {
     setBlocked(null);
     if (revoked) {
       setResult({
@@ -59,12 +59,12 @@ export function AgentDemo() {
       });
       return;
     }
-    if (merchant === "Reel") {
-      setBlocked({ label: "Reel", amount });
+    if (merchant === "ReelRank") {
+      setBlocked({ label: "ReelRank", amount });
       setResult({
         status: "declined",
         title: "Merchant outside the allowlist",
-        reason: "Reel is not one of the categories or merchants this agent may use.",
+        reason: "ReelRank is not one of the categories or merchants this agent may use.",
       });
       return;
     }
@@ -170,12 +170,12 @@ export function AgentDemo() {
           <button
             type="button"
             className="agent-action"
-            onClick={() => purchase("Reel", 15)}
+            onClick={() => purchase("ReelRank", 15)}
             disabled={revoked}
           >
             <Ban size={16} />
             <span>
-              <strong>Try Reel Streaming</strong>
+              <strong>Try ReelRank Plus</strong>
               <small>15 USDC · Unauthorized merchant</small>
             </span>
           </button>

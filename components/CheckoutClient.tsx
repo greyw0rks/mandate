@@ -41,17 +41,17 @@ const MERCHANT_CONTENT: Record<
   }
 > = {
   reel: {
-    eyebrow: "Independent film, uninterrupted",
-    headline: "Stories worth staying for.",
-    sub: "A curated streaming room for independent cinema, documentaries and short films. One plan, one clear monthly price.",
+    eyebrow: "Personal picks for movie night",
+    headline: "Find your next favorite film.",
+    sub: "ReelRank Plus blends critic scores, audience scores and your own ratings into a personal shortlist. One plan, one clear monthly price.",
     features: [
-      "Over 240 independent films and documentaries",
-      "New premieres every Thursday",
-      "Offline viewing on two devices",
+      "Personalized picks shaped by your ratings and watchlist",
+      "Critic and audience scores side by side",
+      "Cross-device watchlist and favorites",
       "Cancel your billing relationship anytime",
     ],
-    plan: "Reel Premium",
-    planNote: "Unlimited films · 4K where available",
+    plan: "ReelRank Plus",
+    planNote: "Personalized picks · 15 USDC per 30 days",
   },
   quill: {
     eyebrow: "A calmer place to write",

@@ -217,7 +217,7 @@ export function mapMerchants(records: RawMerchantRecord[]): Merchant[] {
       const seed = MERCHANTS.find((merchant) => merchant.id === record.id);
       return {
         id: record.id,
-        name: record.name || seed?.name || record.id,
+        name: seed?.name || record.name || record.id,
         product: seed?.product ?? `${record.category || "Registered"} merchant`,
         category: record.category || seed?.category || "General",
         price: seed?.price ?? 0,

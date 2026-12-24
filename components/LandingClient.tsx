@@ -83,7 +83,7 @@ const SECURITY_POINTS = [
   },
   {
     title: "Merchant-specific authorization",
-    copy: "A code bound to Reel cannot be presented by a different settlement address.",
+    copy: "A code bound to ReelRank cannot be presented by a different settlement address.",
     icon: <Landmark size={17} />,
   },
   {

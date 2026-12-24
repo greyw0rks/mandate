@@ -142,7 +142,7 @@ export function ActivityPageClient() {
             <strong>No activity in this view.</strong>
             <span>Try merchant checkout to submit a charge request.</span>
             <Link href="/checkout/reel" className="btn btn-lime btn-small">
-              Open Reel checkout <ArrowUpRight size={14} />
+              Open ReelRank checkout <ArrowUpRight size={14} />
             </Link>
           </div>
         ) : (

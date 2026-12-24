@@ -45,7 +45,7 @@ function Barcode({ seed }: { seed: string }) {
 
 export function CredentialVisual({
   code = "8392 7192 4821 9302",
-  merchantName = "Reel Streaming",
+  merchantName = "ReelRank Plus",
   category = "Entertainment",
   amount = 15,
   intervalLabel = "Monthly",

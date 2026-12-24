@@ -17,7 +17,7 @@ import { demoHash } from "@/lib/data";
 import { money, shortHash } from "@/lib/format";
 
 const GROUPS = [
-  { merchantId: "reel", name: "Reel", count: 25, amount: 375, per: 15 },
+  { merchantId: "reel", name: "ReelRank", count: 25, amount: 375, per: 15 },
   { merchantId: "quill", name: "Quill", count: 15, amount: 225, per: 15 },
   { merchantId: "stack", name: "Stack", count: 10, amount: 150, per: 15 },
 ];

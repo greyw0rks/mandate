@@ -7,7 +7,7 @@ MANDATE separates a reusable payment code from the authority to charge. A custom
 This repository ships two runtime modes:
 
 - **Live Stellar testnet mode** (`MANDATE_CHAIN_MODE=live`) — the Next.js API routes simulate, sign and submit Soroban contract transactions through Stellar RPC. The browser hydrates its state from `/api/v1/chain/snapshot` and never receives secret keys.
-- **Browser demo fallback** — when live mode is not configured (the server reports demo mode), the same product flows run against a `localStorage` ledger seeded with example merchants (Reel, Quill, Stack). If live mode is configured but Stellar RPC cannot be reached, the UI holds on a sync gate with a retry instead of silently showing demo data.
+- **Browser demo fallback** — when live mode is not configured (the server reports demo mode), the same product flows run against a `localStorage` ledger seeded with example merchants (ReelRank, Quill, Stack). If live mode is configured but Stellar RPC cannot be reached, the UI holds on a sync gate with a retry instead of silently showing demo data.
 
 See [Stellar / Soroban integration](#stellar--soroban-integration) for deployment and boundary details.
 
@@ -29,7 +29,7 @@ npm run start
 
 1. Generates or reuses testnet keypairs for the admin, customer, merchant callers and merchant payout accounts.
 2. Funds new accounts through Stellar testnet Friendbot and sets up the testnet USDC trustline and customer funding.
-3. Builds `contracts/target/wasm32v1-none/release/mandate_contract.wasm` when needed, uploads and deploys the Soroban contract, and registers Reel, Quill and Stack.
+3. Builds `contracts/target/wasm32v1-none/release/mandate_contract.wasm` when needed, uploads and deploys the Soroban contract, and registers ReelRank (merchant ID `reel`), Quill and Stack.
 4. Verifies the contract token and admin, then writes `.env.local` (mode `600`, gitignored) and `deployment.json`.
 
 ```bash
@@ -89,7 +89,7 @@ In browser fallback mode, seeded payment codes are listed on each merchant check
 
 | Merchant | Authorization | Status | Demo code |
 | --- | --- | --- | --- |
-| Reel | Fixed, 20 USDC monthly | Active | `8392 7192 4821 9302` |
+| ReelRank | Fixed, 20 USDC monthly | Active | `8392 7192 4821 9302` |
 | Quill | Fixed, 10 USDC monthly | Active | `4451 8930 2274 1098` |
 | Stack | Fixed, 5 USDC monthly | Active | `7024 1193 6650 3381` |
 | Quill | Annual, 120 USDC yearly | Paused | `9130 5548 2071 6630` |
@@ -168,7 +168,7 @@ Keys live only in server environment variables (`.env.local`; see `.env.example`
 
 ```bash
 # JSON array (recommended): one record per merchant
-MANDATE_API_KEYS='[{"key":"mdt_live_…","merchantId":"reel","label":"Reel integration key"}]'
+MANDATE_API_KEYS='[{"key":"mdt_live_…","merchantId":"reel","label":"ReelRank integration key"}]'
 
 # Or a single key
 MANDATE_API_KEY=mdt_live_…
@@ -193,7 +193,7 @@ curl -s http://localhost:3000/api/v1/me \
   "account": {
     "type": "api_key",
     "merchantId": "reel",
-    "label": "Reel integration key",
+    "label": "ReelRank integration key",
     "scopes": ["charges:write", "charges:read", "mandates:read", "…"],
     "keyHint": "mdt_live_b2…a1b2"
   }
@@ -231,7 +231,7 @@ curl -s http://localhost:3000/api/v1/webhooks \
 
 Events: `mandate.created`, `mandate.activation_requested`, `mandate.activated`, `mandate.updated`, `mandate.paused`, `mandate.resumed`, `mandate.revoked`, `charge.confirmed`, `charge.declined`, `settlement.completed`, `agent.budget_exceeded`, plus `webhook.test` for `POST /api/v1/webhooks/:id/test`.
 
-Every delivery carries `X-Mandate-Event`, `X-Mandate-Event-Id`, `X-Mandate-Timestamp` and `X-Mandate-Signature: t=<unix>,v1=<hex>`. The signature is HMAC-SHA256 over `${timestamp}.${rawBody}` using the endpoint secret. Verify over the raw body, reject timestamps outside your tolerance window, and deduplicate by event ID. Deliveries retry once on 5xx or timeout and are recorded in `/api/v1/webhooks/deliveries` (and the server journal).
+Every delivery carries `X-Mandate-Event`, `X-Mandate-Event-Id`, `X-Mandate-Timestamp` and `X-Mandate-Signature: t=<unix>,v1=<hex>`. The signature is HMAC-SHA256 over `${timestamp}.${rawBody}` using the endpoint secret. Verify over the raw body, reject timestamps outside your tolerance window, and deduplicate by event ID. Deliveries retry once on 5xx or timeout and are recorded in `/api/v1/webhooks/deliveries` and the Convex-backed journal.
 
 ## Stellar / Soroban integration
 
@@ -243,7 +243,7 @@ The live path is a real Stellar testnet integration:
 - **Off-chain journal:** `.mandate-live-state.json` (gitignored, mode `600`) stores transaction-hash mappings, vault transaction history, declined charge records, agent activity and pending owner approvals. It uses read-modify-write file updates and is suitable for a single server process only, not concurrent or multi-instance production use.
 - **Accounting authority:** Contract state is authoritative for balances, mandate status, charges and settlements. Declined requests and pending approvals do not move funds. The journal supplements records that do not live on-chain.
 - **Fallback behavior:** If live mode is not configured, `/api/v1/chain/status` reports demo mode and the browser stays on the seeded localStorage ledger with demo labels. If live mode is configured, the app starts behind a sync gate and only renders the contract snapshot; a failed initial read shows an honest error screen with **Retry live sync** rather than falling back to seed data. If an already-loaded live session later loses connectivity, the last live snapshot is retained with a `lastError` indicator.
-- **Testnet limits:** Only Stellar testnet USDC is used. API keys are server-configured in `MANDATE_API_KEYS` (no hosted key-management console), and webhook endpoints/deliveries live in the server journal, not a durable multi-instance queue. Contract state cannot be reset from the app. This repository is not audited and is not a production payment system.
+- **Testnet limits:** Only Stellar testnet USDC is used. API keys are server-configured in `MANDATE_API_KEYS` (no hosted key-management console), and webhook endpoints/deliveries live in the Convex-backed journal, not a durable delivery queue. Contract state cannot be reset from the app. This repository is not audited and is not a production payment system.
 
 ### Verification
 

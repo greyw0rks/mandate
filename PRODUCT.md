@@ -8,9 +8,9 @@ web
 
 ## Stack
 
-Next.js 16 (App Router), React 19, TypeScript, custom CSS design system, Lucide icons, `@stellar/stellar-sdk` 17.4, a Soroban contract deployed to Stellar testnet, and a browser-persisted localStorage fallback ledger.
+Next.js 16 (App Router), React 19, TypeScript, custom CSS design system, Lucide icons, `@stellar/stellar-sdk` 17.4, Convex for persistent supplemental state, a Soroban contract deployed to Stellar testnet, and a browser-persisted localStorage fallback ledger.
 
-The brief specifies Next.js, Tailwind or CSS Modules, Radix, Motion, Three.js, D3/Visx, Zustand/TanStack Query, Fastify/PostgreSQL/Prisma, Soroban, and Stellar SDK for the full hackathon build. This implementation deliberately uses a smaller stack: custom CSS instead of Tailwind/Radix, CSS and inline SVG motion instead of Motion/Three.js, React context instead of Zustand/TanStack Query, and Next.js API routes with the server JSON journal plus localStorage fallback instead of Fastify/PostgreSQL/Prisma. The Soroban contract and Stellar SDK path are integrated live with server-held testnet actor keys.
+The brief specifies Next.js, Tailwind or CSS Modules, Radix, Motion, Three.js, D3/Visx, Zustand/TanStack Query, Fastify/PostgreSQL/Prisma, Soroban, and Stellar SDK for the full hackathon build. This implementation deliberately uses a smaller stack: custom CSS instead of Tailwind/Radix, CSS and inline SVG motion instead of Motion/Three.js, React context instead of Zustand/TanStack Query, and Next.js API routes with a Convex-backed server journal plus localStorage fallback instead of Fastify/PostgreSQL/Prisma. The Soroban contract and Stellar SDK path are integrated live with server-held testnet actor keys.
 
 ## Users and jobs
 
@@ -37,11 +37,11 @@ Core product surface:
 ## Runtime modes and assumptions
 
 - **Live testnet mode:** when `MANDATE_CHAIN_MODE=live` and the contract variables are present, the Next.js API routes simulate, sign and submit Soroban contract transactions on Stellar testnet. The browser fetches snapshots from `/api/v1/chain/snapshot` and never receives secret keys.
-- **Browser fallback:** when live mode is not configured, the same flows run against a localStorage ledger seeded from the brief's example merchants (Reel, Quill, Stack), and the UI labels the fallback honestly. When live mode is configured, the app gates on the contract snapshot and shows a retry state if Stellar RPC is unreachable instead of presenting seed data as live state.
+- **Browser fallback:** when live mode is not configured, the same flows run against a localStorage ledger seeded from the brief's example merchants (ReelRank, Quill, Stack), and the UI labels the fallback honestly. When live mode is configured, the app gates on the contract snapshot and shows a retry state if Stellar RPC is unreachable instead of presenting seed data as live state.
 - The live deployment uses example merchants registered on testnet and server-held testnet actor keys. Those keys are a demo convenience, not a production custody or key-management model.
 - Testnet USDC only; no real-world funds are at risk. Contract state is shared, mutable testnet state and cannot be reset from the UI. A clean ledger requires redeploying the contract and rotating/removing `.mandate-live-state.json`.
 - Supplemental live state — transaction-hash mappings, vault history, declined charges, agent activity, pending approvals, webhook endpoints and delivery attempts — is stored in a Convex document (`convex/journal.ts`) so the app works on serverless or multi-instance hosts. Without `CONVEX_URL` it falls back to the `.mandate-live-state.json` file for local development.
-- Developer API keys are provisioned server-side through `MANDATE_API_KEYS` / `MANDATE_API_KEY` with per-key merchant binding and scopes. Webhook endpoints, signing secrets and delivery attempts persist in the server journal. There is no hosted self-service key-management console; keys remain operator-provisioned.
+- Developer API keys are provisioned server-side through `MANDATE_API_KEYS` / `MANDATE_API_KEY` with per-key merchant binding and scopes. Webhook endpoints, signing secrets and delivery attempts persist in the Convex-backed server journal. There is no hosted self-service key-management console; keys remain operator-provisioned.
 - The brief supplies the visual direction and reference image directly, so no separate discovery interview was run.
 
 ## Success

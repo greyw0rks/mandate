@@ -39,7 +39,7 @@ type PlaygroundPreset = {
 const PRESETS: PlaygroundPreset[] = [
   { label: "Buy Stack hosting", sub: "5 USDC · Allowed child mandate", merchantId: "stack", amount: 5, tone: "primary" },
   { label: "Buy Quill studio", sub: "10 USDC · Allowed child mandate", merchantId: "quill", amount: 10 },
-  { label: "Try Reel Streaming", sub: "15 USDC · Outside allowlist", merchantId: "reel", amount: 15 },
+  { label: "Try ReelRank Plus", sub: "15 USDC · Outside allowlist", merchantId: "reel", amount: 15 },
   { label: "Try Stack annual", sub: "20 USDC · Above per-purchase limit", merchantId: "stack", amount: 20 },
   { label: "Try a 40 USDC purchase", sub: "Above the per-purchase and budget limits", merchantId: "stack", amount: 40, tone: "danger" },
 ];

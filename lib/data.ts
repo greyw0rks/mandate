@@ -12,8 +12,8 @@ import { rollForwardNextCharge } from "./format";
 export const MERCHANTS: Merchant[] = [
   {
     id: "reel",
-    name: "Reel",
-    product: "Independent film streaming",
+    name: "ReelRank",
+    product: "Movie ratings & personalized picks",
     category: "Entertainment",
     price: 15,
     intervalLabel: "every 30 days",
@@ -21,7 +21,7 @@ export const MERCHANTS: Merchant[] = [
     payoutAddress: "GA4R…REEL9F2K",
     accent: "#D46A50",
     description:
-      "Independent cinema, documentaries and short films. One plan, one clear monthly price.",
+      "Personalized picks, watchlists and ratings for movie night. One plan, one clear monthly price.",
   },
   {
     id: "quill",
@@ -127,7 +127,7 @@ function seedPersonalCharges(): Charge[] {
       settled: true,
       settlementBatch: "0041",
       source: "renewal",
-      description: "Reel monthly renewal",
+      description: "ReelRank monthly renewal",
     },
     {
       id: "chg_me_002",
@@ -178,7 +178,7 @@ function seedPersonalCharges(): Charge[] {
       settled: true,
       source: "checkout",
       reason: "Amount exceeds the 15.00 USDC mandate limit",
-      description: "Reel attempted a 40.00 USDC charge",
+      description: "ReelRank attempted a 40.00 USDC charge",
     },
     {
       id: "chg_me_005",
@@ -221,7 +221,7 @@ const seedMandates: Mandate[] = [
     createdAt: "2025-12-18T09:00:00.000Z",
     billingDay: 18,
     lastChargePeriod: "2026-11",
-    description: "Reel Streaming — fixed recurring plan",
+    description: "ReelRank Plus — fixed recurring plan",
   },
   {
     id: "mdt_quill_01",
@@ -346,7 +346,7 @@ const seedVaultTransactions: VaultTransaction[] = [
     amount: 20,
     asset: "USDC",
     status: "confirmed",
-    counterparty: "Reel",
+    counterparty: "ReelRank",
     txHash: demoHash("vault:charge:reel:20"),
     createdAt: "2026-11-18T09:12:00.000Z",
   },
@@ -411,7 +411,7 @@ const seedAgentActivity: AgentActivity[] = [
     id: "aat_003",
     agentId: "agt_kite_01",
     kind: "declined",
-    title: "Reel Streaming",
+    title: "ReelRank Plus",
     detail: "Merchant is outside this agent's allowlist.",
     amount: 15,
     merchantId: "reel",

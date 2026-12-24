@@ -71,7 +71,7 @@ export function PaymentSimulator() {
     reason:
       "Try an authorized charge, then test the limit, a duplicate invoice, another merchant, or revocation.",
     amount: 0,
-    merchantName: "Reel",
+    merchantName: "ReelRank",
   });
   const [log, setLog] = useState<LogEntry[]>([]);
   const [invoiceNo, setInvoiceNo] = useState(1);

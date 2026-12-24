@@ -172,7 +172,7 @@ export function DocsPage() {
                 <div>
                   <h3>Configure a scoped key</h3>
                   <pre><code>{`# Server-side environment, never shipped to the browser
-MANDATE_API_KEYS='[{"key":"mdt_live_…","merchantId":"reel","label":"Reel integration"}]'`}</code></pre>
+MANDATE_API_KEYS='[{"key":"mdt_live_…","merchantId":"reel","label":"ReelRank integration"}]'`}</code></pre>
                 </div>
               </div>
               <div className="docs-step">
@@ -309,7 +309,7 @@ MANDATE_API_KEYS='[{"key":"mdt_live_…","merchantId":"reel","label":"Reel integ
 # }`}</code></pre>
             <p>
               Keys are scoped per merchant. A key bound to <code>reel</code> can only charge, read
-              and settle Reel&apos;s mandates; cross-merchant requests return{" "}
+              and settle ReelRank&apos;s mandates (registered merchant ID <code>reel</code>); cross-merchant requests return{" "}
               <code>403 merchant_mismatch</code>. Missing or unknown keys return{" "}
               <code>401</code>; a valid key without the required scope returns{" "}
               <code>403 insufficient_scope</code>. Customer-side routes —{" "}
@@ -506,8 +506,8 @@ if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(digest))) {
                 <ul>
                   <li>Only Stellar testnet assets are used; no real funds move.</li>
                   <li>Server-held testnet actor keys sign testnet transactions and are not a production custody model.</li>
-                  <li>Contract state lives on testnet; tx hashes and pending approvals are also kept in the ignored server journal.</li>
-                  <li>API keys are configured server-side in <code>MANDATE_API_KEYS</code>; there is no hosted key-management console. Webhook endpoints and deliveries persist in the server journal.</li>
+                  <li>Contract state lives on testnet; tx hashes and pending approvals are also persisted in the Convex-backed server journal.</li>
+                  <li>API keys are configured server-side in <code>MANDATE_API_KEYS</code>; there is no hosted key-management console. Webhook endpoints and deliveries persist in the Convex-backed server journal.</li>
                   <li>If live mode is unconfigured, state persists only in this browser&apos;s localStorage.</li>
                   <li>Revoking a mandate does not cancel a merchant&apos;s service automatically.</li>
                 </ul>
@@ -523,7 +523,7 @@ if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(digest))) {
             </div>
             <div>
               <Link href="/app?create=1" className="btn btn-lime">Create a payment code <ArrowRight size={15} /></Link>
-              <Link href="/checkout/reel" className="btn btn-glass">Open Reel checkout</Link>
+              <Link href="/checkout/reel" className="btn btn-glass">Open ReelRank checkout</Link>
             </div>
           </section>
         </main>
