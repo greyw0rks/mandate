@@ -23,8 +23,6 @@ npm run build
 npm run start
 ```
 
-In this workspace `node_modules` is a symlink to `../float/node_modules`; remove the symlink first if you are setting the project up standalone.
-
 ### Live testnet setup
 
 `scripts/deploy-testnet.mjs` prepares a complete public testnet deployment. It:
@@ -64,7 +62,26 @@ The checked-in `deployment.json` records the latest deployment:
 | RPC | `https://soroban-testnet.stellar.org` |
 | WASM hash | `4718b51f8af8e76dee21d6661a1db0a3083642f0c57381f5383b726bfa54fbc3` |
 
-The deployed contract is mutable testnet state shared by the configured demo actors. A fresh `--redeploy` starts with registered merchants and zero balances. To start from a clean ledger again, deploy a fresh contract with `node scripts/deploy-testnet.mjs --redeploy`, which rewrites `.env.local` and `deployment.json`, and remove or rotate `.mandate-live-state.json`.
+The deployed contract is mutable testnet state shared by the configured demo actors. A fresh `--redeploy` starts with registered merchants and zero balances. To start from a clean ledger again, deploy a fresh contract with `node scripts/deploy-testnet.mjs --redeploy`, which rewrites `.env.local` and `deployment.json`, and clear the Convex `journal` document (or remove `.mandate-live-state.json` when using the file fallback).
+
+### Hosted deployment
+
+| Field | Value |
+| --- | --- |
+| Application | `https://mandate-f5uq.onrender.com` |
+| GitHub | `https://github.com/greyw0rks/mandate` |
+| Contract explorer | `https://lab.stellar.org/r/testnet/contract/CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ` |
+
+The Render service runs in live testnet mode against the production Convex deployment (`merry-stoat-904`). Free instances spin down after inactivity, so the first request may wait a few seconds while the server, Stellar RPC and Convex warm up.
+
+### Persistent live journal (Convex)
+
+The Soroban contract holds balances, mandates, charges, agents and settlements. Supplemental live state — transaction-hash mappings, vault history, declined charges, agent activity, pending approvals, webhook endpoints and delivery attempts — is stored in a single Convex document (`journal`, singleton `live`) defined in `convex/journal.ts`.
+
+- `npx convex dev` creates or uses a dev deployment and writes `CONVEX_URL` / `NEXT_PUBLIC_CONVEX_URL` to `.env.local`.
+- `npx convex deploy` pushes the functions to the production deployment.
+- Without a Convex URL the server falls back to `.mandate-live-state.json` (or `MANDATE_JOURNAL_FILE`), so offline development and unit-level flows keep working.
+- `node scripts/migrate-journal-to-convex.mjs` copies an existing local journal file into the configured Convex deployment.
 
 ## Demo codes
 

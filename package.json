@@ -7,6 +7,9 @@
     "build": "next build --webpack",
     "start": "next start --hostname 0.0.0.0",
     "typecheck": "tsc --noEmit",
+    "convex:dev": "convex dev --once",
+    "convex:deploy": "convex deploy",
+    "journal:to-convex": "node scripts/migrate-journal-to-convex.mjs",
     "verify:mandate": "node scripts/verify-mandate.mjs"
   },
   "dependencies": {
