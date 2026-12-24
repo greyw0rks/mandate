@@ -1,7 +1,12 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { ApiError } from "./api-error";
-import { readJournal, updateJournal } from "./journal";
+import {
+  readJournal,
+  recordWebhookDelivery,
+  recordWebhookEndpoint,
+  removeWebhookEndpoint,
+} from "./journal";
 import type { WebhookDelivery, WebhookEndpoint } from "@/lib/types";
 
 export const WEBHOOK_EVENTS = [
@@ -60,20 +65,22 @@ function normaliseEvents(events: unknown): string[] {
   return [...new Set(selected)];
 }
 
-export function listWebhookEndpoints(merchantId?: string | null): WebhookEndpoint[] {
-  const endpoints = readJournal().webhooks;
+export async function listWebhookEndpoints(
+  merchantId?: string | null,
+): Promise<WebhookEndpoint[]> {
+  const endpoints = (await readJournal()).webhooks;
   if (!merchantId) return endpoints;
   return endpoints.filter(
     (endpoint) => endpoint.merchantId === merchantId || endpoint.merchantId === "*",
   );
 }
 
-export function createWebhookEndpoint(input: {
+export async function createWebhookEndpoint(input: {
   merchantId: string;
   url: string;
   events?: unknown;
   description?: string;
-}): WebhookEndpoint {
+}): Promise<WebhookEndpoint> {
   const url = validateEndpointUrl(input.url ?? "");
   const events = normaliseEvents(input.events);
   const endpoint: WebhookEndpoint = {
@@ -85,28 +92,27 @@ export function createWebhookEndpoint(input: {
     active: true,
     createdAt: new Date().toISOString(),
   };
-  updateJournal((journal) => {
-    journal.webhooks = [endpoint, ...journal.webhooks].slice(0, 50);
-  });
+  await recordWebhookEndpoint(endpoint);
   return endpoint;
 }
 
-export function deleteWebhookEndpoint(id: string, merchantId?: string | null): void {
-  const existing = readJournal().webhooks.find((endpoint) => endpoint.id === id);
+export async function deleteWebhookEndpoint(
+  id: string,
+  merchantId?: string | null,
+): Promise<void> {
+  const existing = (await readJournal()).webhooks.find((endpoint) => endpoint.id === id);
   if (!existing) throw new ApiError(404, "not_found", "No webhook endpoint matches this identifier.");
   if (merchantId && existing.merchantId !== merchantId) {
     throw new ApiError(403, "merchant_mismatch", "This webhook endpoint belongs to another merchant.");
   }
-  updateJournal((journal) => {
-    journal.webhooks = journal.webhooks.filter((endpoint) => endpoint.id !== id);
-  });
+  await removeWebhookEndpoint(id);
 }
 
-export function listWebhookDeliveries(
+export async function listWebhookDeliveries(
   merchantId?: string | null,
   limit = 50,
-): WebhookDelivery[] {
-  const deliveries = readJournal().webhookDeliveries;
+): Promise<WebhookDelivery[]> {
+  const deliveries = (await readJournal()).webhookDeliveries;
   const scoped = merchantId
     ? deliveries.filter(
         (delivery) => delivery.merchantId === merchantId || delivery.merchantId === "*",
@@ -119,13 +125,8 @@ export function signWebhookPayload(secret: string, timestamp: number, body: stri
   return createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
 }
 
-function recordDelivery(delivery: WebhookDelivery) {
-  updateJournal((journal) => {
-    journal.webhookDeliveries = [
-      delivery,
-      ...journal.webhookDeliveries.filter((item) => item.id !== delivery.id),
-    ].slice(0, MAX_DELIVERIES);
-  });
+async function recordDelivery(delivery: WebhookDelivery) {
+  await recordWebhookDelivery(delivery);
 }
 
 async function postDelivery(
@@ -184,7 +185,7 @@ async function postDelivery(
     }
   }
 
-  recordDelivery(delivery);
+  await recordDelivery(delivery);
   return delivery;
 }
 
@@ -197,8 +198,9 @@ export async function dispatchWebhookEvent(
   event: string,
   data: WebhookEventData,
 ): Promise<WebhookDelivery[]> {
+  const journal = await readJournal();
   if (typeof data.dedupeKey === "string" && data.dedupeKey) {
-    const alreadyDelivered = readJournal().webhookDeliveries.some((delivery) => {
+    const alreadyDelivered = journal.webhookDeliveries.some((delivery) => {
       const payload = delivery.payload as { data?: { dedupeKey?: string } } | null;
       return (
         delivery.event === event &&
@@ -208,7 +210,7 @@ export async function dispatchWebhookEvent(
     });
     if (alreadyDelivered) return [];
   }
-  const endpoints = readJournal().webhooks.filter((endpoint) => {
+  const endpoints = journal.webhooks.filter((endpoint) => {
     if (!endpoint.active) return false;
     if (!endpoint.events.includes(event)) return false;
     if (!data.merchantId) return true;
@@ -251,7 +253,7 @@ export async function sendTestWebhook(
   endpointId: string,
   merchantId?: string | null,
 ): Promise<WebhookDelivery> {
-  const endpoint = readJournal().webhooks.find((item) => item.id === endpointId);
+  const endpoint = (await readJournal()).webhooks.find((item) => item.id === endpointId);
   if (!endpoint) throw new ApiError(404, "not_found", "No webhook endpoint matches this identifier.");
   if (merchantId && endpoint.merchantId !== merchantId) {
     throw new ApiError(403, "merchant_mismatch", "This webhook endpoint belongs to another merchant.");

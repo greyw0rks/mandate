@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { ConvexHttpClient } from "convex/browser";
+import { api } from "../../convex/_generated/api";
 import type {
   AgentActivity,
   Charge,
@@ -56,6 +58,9 @@ export interface LiveJournal {
 const JOURNAL_FILE =
   process.env.MANDATE_JOURNAL_FILE?.trim() ||
   path.join(process.cwd(), ".mandate-live-state.json");
+const ACTIVITY_LIMIT = 250;
+const WEBHOOK_LIMIT = 50;
+const DELIVERY_LIMIT = 200;
 
 function emptyJournal(): LiveJournal {
   return {
@@ -71,117 +76,224 @@ function emptyJournal(): LiveJournal {
   };
 }
 
-export function readJournal(): LiveJournal {
+function normaliseJournal(
+  parsed: Partial<LiveJournal> | null | undefined,
+): LiveJournal {
+  const source = parsed ?? {};
+  return {
+    version: 1,
+    txHashes: source.txHashes ?? {},
+    vaultTransactions: Array.isArray(source.vaultTransactions)
+      ? source.vaultTransactions
+      : [],
+    agentActivity: Array.isArray(source.agentActivity) ? source.agentActivity : [],
+    pendingApprovals: Array.isArray(source.pendingApprovals)
+      ? source.pendingApprovals
+      : [],
+    declinedCharges: Array.isArray(source.declinedCharges)
+      ? source.declinedCharges
+      : [],
+    operations: Array.isArray(source.operations) ? source.operations : [],
+    webhooks: Array.isArray(source.webhooks) ? source.webhooks : [],
+    webhookDeliveries: Array.isArray(source.webhookDeliveries)
+      ? source.webhookDeliveries
+      : [],
+  };
+}
+
+let convexClient: ConvexHttpClient | null = null;
+
+function getConvexClient(): ConvexHttpClient | null {
+  const url = (
+    process.env.CONVEX_URL ??
+    process.env.NEXT_PUBLIC_CONVEX_URL ??
+    ""
+  ).trim();
+  if (!url) return null;
+  if (!convexClient) convexClient = new ConvexHttpClient(url);
+  return convexClient;
+}
+
+function clean<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function readJournalFile(): LiveJournal {
   try {
-    const parsed = JSON.parse(fs.readFileSync(JOURNAL_FILE, "utf8")) as Partial<LiveJournal>;
-    return {
-      version: 1,
-      txHashes: parsed.txHashes ?? {},
-      vaultTransactions: Array.isArray(parsed.vaultTransactions)
-        ? parsed.vaultTransactions
-        : [],
-      agentActivity: Array.isArray(parsed.agentActivity) ? parsed.agentActivity : [],
-      pendingApprovals: Array.isArray(parsed.pendingApprovals)
-        ? parsed.pendingApprovals
-        : [],
-      declinedCharges: Array.isArray(parsed.declinedCharges)
-        ? parsed.declinedCharges
-        : [],
-      operations: Array.isArray(parsed.operations) ? parsed.operations : [],
-      webhooks: Array.isArray(parsed.webhooks) ? parsed.webhooks : [],
-      webhookDeliveries: Array.isArray(parsed.webhookDeliveries)
-        ? parsed.webhookDeliveries
-        : [],
-    };
+    const parsed = JSON.parse(
+      fs.readFileSync(JOURNAL_FILE, "utf8"),
+    ) as Partial<LiveJournal>;
+    return normaliseJournal(parsed);
   } catch {
     return emptyJournal();
   }
 }
 
-function writeJournal(journal: LiveJournal) {
+function writeJournalFile(journal: LiveJournal) {
   fs.mkdirSync(path.dirname(JOURNAL_FILE), { recursive: true });
   const temporary = `${JOURNAL_FILE}.${process.pid}.tmp`;
   fs.writeFileSync(temporary, `${JSON.stringify(journal, null, 2)}\n`, { mode: 0o600 });
   fs.renameSync(temporary, JOURNAL_FILE);
 }
 
-export function updateJournal<T>(mutate: (journal: LiveJournal) => T): T {
-  const journal = readJournal();
+function updateJournalFile<T>(mutate: (journal: LiveJournal) => T): T {
+  const journal = readJournalFile();
   const result = mutate(journal);
-  writeJournal(journal);
+  writeJournalFile(journal);
   return result;
 }
 
-export function recordTxHash(key: string, hash: string) {
-  updateJournal((journal) => {
+function upsertFront<T extends { id: string }>(
+  items: T[],
+  item: T,
+  limit: number,
+): T[] {
+  return [item, ...items.filter((existing) => existing.id !== item.id)].slice(0, limit);
+}
+
+export async function readJournal(): Promise<LiveJournal> {
+  const convex = getConvexClient();
+  if (!convex) return readJournalFile();
+  const remote = await convex.query(api.journal.get, {});
+  return normaliseJournal(remote as Partial<LiveJournal> | null);
+}
+
+export async function recordTxHash(key: string, hash: string): Promise<void> {
+  const convex = getConvexClient();
+  if (convex) {
+    await convex.mutation(api.journal.recordTxHash, { key, hash });
+    return;
+  }
+  updateJournalFile((journal) => {
     journal.txHashes[key] = hash;
   });
 }
 
-export function recordVaultTransaction(transaction: VaultTransaction) {
-  updateJournal((journal) => {
-    journal.vaultTransactions = [
+export async function recordVaultTransaction(
+  transaction: VaultTransaction,
+): Promise<void> {
+  const convex = getConvexClient();
+  if (convex) {
+    await convex.mutation(api.journal.upsertVaultTransaction, {
+      transaction: clean(transaction),
+    });
+    return;
+  }
+  updateJournalFile((journal) => {
+    journal.vaultTransactions = upsertFront(
+      journal.vaultTransactions,
       transaction,
-      ...journal.vaultTransactions.filter((item) => item.id !== transaction.id),
-    ].slice(0, 250);
+      ACTIVITY_LIMIT,
+    );
   });
 }
 
-export function recordAgentActivity(activity: AgentActivity) {
-  updateJournal((journal) => {
-    journal.agentActivity = [
+export async function recordAgentActivity(activity: AgentActivity): Promise<void> {
+  const convex = getConvexClient();
+  if (convex) {
+    await convex.mutation(api.journal.upsertAgentActivity, {
+      activity: clean(activity),
+    });
+    return;
+  }
+  updateJournalFile((journal) => {
+    journal.agentActivity = upsertFront(
+      journal.agentActivity,
       activity,
-      ...journal.agentActivity.filter((item) => item.id !== activity.id),
-    ].slice(0, 250);
+      ACTIVITY_LIMIT,
+    );
   });
 }
 
-export function recordDeclinedCharge(charge: Charge) {
-  updateJournal((journal) => {
-    journal.declinedCharges = [
+export async function recordDeclinedCharge(charge: Charge): Promise<void> {
+  const convex = getConvexClient();
+  if (convex) {
+    await convex.mutation(api.journal.upsertDeclinedCharge, {
+      charge: clean(charge),
+    });
+    return;
+  }
+  updateJournalFile((journal) => {
+    journal.declinedCharges = upsertFront(
+      journal.declinedCharges,
       charge,
-      ...journal.declinedCharges.filter((item) => item.id !== charge.id),
-    ].slice(0, 250);
+      ACTIVITY_LIMIT,
+    );
   });
 }
 
-export function upsertPendingApproval(approval: PendingAgentApproval) {
-  updateJournal((journal) => {
-    journal.pendingApprovals = [
+export async function upsertPendingApproval(
+  approval: PendingAgentApproval,
+): Promise<void> {
+  const convex = getConvexClient();
+  if (convex) {
+    await convex.mutation(api.journal.upsertPendingApproval, {
+      approval: clean(approval),
+    });
+    return;
+  }
+  updateJournalFile((journal) => {
+    journal.pendingApprovals = upsertFront(
+      journal.pendingApprovals,
       approval,
-      ...journal.pendingApprovals.filter((item) => item.id !== approval.id),
-    ];
+      ACTIVITY_LIMIT,
+    );
   });
 }
 
-export function findPendingApproval(activityId: string, agentId: string) {
-  return readJournal().pendingApprovals.find(
+export async function findPendingApproval(
+  activityId: string,
+  agentId: string,
+): Promise<PendingAgentApproval | undefined> {
+  const journal = await readJournal();
+  return journal.pendingApprovals.find(
     (approval) => approval.id === activityId && approval.agentId === agentId,
   );
 }
 
-export function removePendingApproval(activityId: string) {
-  updateJournal((journal) => {
+export async function removePendingApproval(activityId: string): Promise<void> {
+  const convex = getConvexClient();
+  if (convex) {
+    await convex.mutation(api.journal.removePendingApproval, { id: activityId });
+    return;
+  }
+  updateJournalFile((journal) => {
     journal.pendingApprovals = journal.pendingApprovals.filter(
       (item) => item.id !== activityId,
     );
   });
 }
 
-export function upsertOperation(operation: OperationRecord) {
-  updateJournal((journal) => {
-    journal.operations = [
+export async function upsertOperation(operation: OperationRecord): Promise<void> {
+  const convex = getConvexClient();
+  if (convex) {
+    await convex.mutation(api.journal.upsertOperation, {
+      operation: clean(operation),
+    });
+    return;
+  }
+  updateJournalFile((journal) => {
+    journal.operations = upsertFront(
+      journal.operations,
       operation,
-      ...journal.operations.filter((item) => item.id !== operation.id),
-    ].slice(0, 250);
+      ACTIVITY_LIMIT,
+    );
   });
 }
 
-export function updateOperation(
+export async function updateOperation(
   id: string,
   patch: Partial<OperationRecord>,
-) {
-  return updateJournal((journal) => {
+): Promise<OperationRecord | null> {
+  const convex = getConvexClient();
+  if (convex) {
+    const next = await convex.mutation(api.journal.updateOperation, {
+      id,
+      patch: clean(patch),
+    });
+    return (next as OperationRecord | null) ?? null;
+  }
+  return updateJournalFile((journal) => {
     const existing = journal.operations.find((item) => item.id === id);
     if (!existing) return null;
     const next: OperationRecord = {
@@ -190,16 +302,17 @@ export function updateOperation(
       id: existing.id,
       updatedAt: new Date().toISOString(),
     };
-    journal.operations = [
-      next,
-      ...journal.operations.filter((item) => item.id !== id),
-    ].slice(0, 250);
+    journal.operations = upsertFront(journal.operations, next, ACTIVITY_LIMIT);
     return next;
   });
 }
 
-export function findOperationByInvoice(merchantId: string, invoiceId: string) {
-  return readJournal().operations.find(
+export async function findOperationByInvoice(
+  merchantId: string,
+  invoiceId: string,
+): Promise<OperationRecord | undefined> {
+  const journal = await readJournal();
+  return journal.operations.find(
     (operation) =>
       operation.kind === "charge" &&
       operation.merchantId === merchantId &&
@@ -207,6 +320,54 @@ export function findOperationByInvoice(merchantId: string, invoiceId: string) {
   );
 }
 
-export function findOperationById(id: string) {
-  return readJournal().operations.find((operation) => operation.id === id);
+export async function findOperationById(
+  id: string,
+): Promise<OperationRecord | undefined> {
+  const journal = await readJournal();
+  return journal.operations.find((operation) => operation.id === id);
+}
+
+export async function recordWebhookEndpoint(
+  endpoint: WebhookEndpoint,
+): Promise<void> {
+  const convex = getConvexClient();
+  if (convex) {
+    await convex.mutation(api.journal.upsertWebhook, {
+      endpoint: clean(endpoint),
+    });
+    return;
+  }
+  updateJournalFile((journal) => {
+    journal.webhooks = upsertFront(journal.webhooks, endpoint, WEBHOOK_LIMIT);
+  });
+}
+
+export async function removeWebhookEndpoint(id: string): Promise<void> {
+  const convex = getConvexClient();
+  if (convex) {
+    await convex.mutation(api.journal.removeWebhook, { id });
+    return;
+  }
+  updateJournalFile((journal) => {
+    journal.webhooks = journal.webhooks.filter((endpoint) => endpoint.id !== id);
+  });
+}
+
+export async function recordWebhookDelivery(
+  delivery: WebhookDelivery,
+): Promise<void> {
+  const convex = getConvexClient();
+  if (convex) {
+    await convex.mutation(api.journal.upsertWebhookDelivery, {
+      delivery: clean(delivery),
+    });
+    return;
+  }
+  updateJournalFile((journal) => {
+    journal.webhookDeliveries = upsertFront(
+      journal.webhookDeliveries,
+      delivery,
+      DELIVERY_LIMIT,
+    );
+  });
 }

@@ -125,7 +125,7 @@ export async function invokeContract<T = unknown>(
   signer: Keypair,
   method: string,
   args: ScVal[] = [],
-  onSubmitted?: (hash: string) => void,
+  onSubmitted?: (hash: string) => void | Promise<void>,
 ): Promise<InvokeResult<T>> {
   const server = rpcServer(config);
   const account = await server.getAccount(signer.publicKey());
@@ -152,7 +152,7 @@ export async function invokeContract<T = unknown>(
   if (submitted.status === "ERROR") {
     throw new ChainCallError(`${method}: Stellar rejected the transaction.`, undefined, "simulation");
   }
-  onSubmitted?.(submitted.hash);
+  await onSubmitted?.(submitted.hash);
 
   for (let attempt = 0; attempt < 90; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 900));

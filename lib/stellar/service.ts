@@ -292,7 +292,7 @@ async function declineCharge(
     fee: 0,
     netAmount: 0,
   };
-  recordDeclinedCharge(charge);
+  await recordDeclinedCharge(charge);
   let balances = { balanceAfter: 0, merchantBalanceAfter: 0 };
   try {
     balances = await readBalances(config, merchantId);
@@ -385,7 +385,7 @@ async function confirmedChargeResult(
       ? currentAgentRemaining(config, rawMandate.agent_id, now).catch(() => undefined)
       : Promise.resolve(undefined),
   ]);
-  const charge = mapChargeRecord(rawCharge, config, readJournal());
+  const charge = mapChargeRecord(rawCharge, config, await readJournal());
   return {
     ok: true,
     status: "confirmed",
@@ -491,8 +491,8 @@ async function performCharge(
         existing.mandate_id === rawMandate.id &&
         BigInt(existing.amount) === amountAtomic
       ) {
-        const txHash = readJournal().txHashes[`charge:${existing.id}`];
-        if (txHash) recordTxHash(`invoice:${merchantId}:${invoiceId}`, txHash);
+        const txHash = (await readJournal()).txHashes[`charge:${existing.id}`];
+        if (txHash) await recordTxHash(`invoice:${merchantId}:${invoiceId}`, txHash);
         return confirmedChargeResult(config, existing, merchantId, rawMandate, now);
       }
       throw new ApiError(
@@ -502,14 +502,14 @@ async function performCharge(
       );
     }
 
-    const prior = findOperationByInvoice(merchantId, requestedInvoice);
+    const prior = await findOperationByInvoice(merchantId, requestedInvoice);
     if (prior && (prior.status === "submitted" || prior.status === "unknown")) {
       const resolved = await resolveSubmittedCharge(config, prior);
       if (resolved.state === "confirmed") {
-        updateOperation(prior.id, { status: "confirmed", txHash: prior.txHash });
+        await updateOperation(prior.id, { status: "confirmed", txHash: prior.txHash });
         if (prior.txHash) {
-          recordTxHash(`charge:${prior.id}`, prior.txHash);
-          recordTxHash(`invoice:${merchantId}:${invoiceId}`, prior.txHash);
+          await recordTxHash(`charge:${prior.id}`, prior.txHash);
+          await recordTxHash(`invoice:${merchantId}:${invoiceId}`, prior.txHash);
         }
         return confirmedChargeResult(config, resolved.charge, merchantId, rawMandate, now);
       }
@@ -524,7 +524,7 @@ async function performCharge(
           now,
         );
       }
-      updateOperation(prior.id, {
+      await updateOperation(prior.id, {
         status: "rejected",
         errorCode: "transaction_failed",
         error: "The original Stellar transaction failed.",
@@ -555,7 +555,7 @@ async function performCharge(
     input.description?.trim() ||
     `${merchantName(rawMandate.merchant_id)} authorized charge of ${input.amount.toFixed(2)} USDC`;
 
-  upsertOperation({
+  await upsertOperation({
     id: chargeId,
     kind: "charge",
     status: "requested",
@@ -581,17 +581,17 @@ async function performCharge(
         u32Val(sourceCode(input.source)),
         stringVal(description),
       ],
-      (hash) => {
-        updateOperation(chargeId, { status: "submitted", txHash: hash });
+      async (hash) => {
+        await updateOperation(chargeId, { status: "submitted", txHash: hash });
       },
     );
-    recordTxHash(`charge:${chargeId}`, invoked.hash);
-    recordTxHash(`invoice:${merchantId}:${invoiceId}`, invoked.hash);
-    updateOperation(chargeId, { status: "confirmed", txHash: invoked.hash });
+    await recordTxHash(`charge:${chargeId}`, invoked.hash);
+    await recordTxHash(`invoice:${merchantId}:${invoiceId}`, invoked.hash);
+    await updateOperation(chargeId, { status: "confirmed", txHash: invoked.hash });
     return confirmedChargeResult(config, invoked.value, merchantId, rawMandate, now);
   } catch (error) {
     if (error instanceof ChainCallError && error.txHash && error.phase === "unknown") {
-      updateOperation(chargeId, {
+      await updateOperation(chargeId, {
         status: "unknown",
         txHash: error.txHash,
         error: "Confirmation timed out; outcome pending.",
@@ -607,7 +607,7 @@ async function performCharge(
       );
     }
     if (error instanceof ChainCallError && error.txHash && error.phase === "failed") {
-      updateOperation(chargeId, {
+      await updateOperation(chargeId, {
         status: "rejected",
         txHash: error.txHash,
         errorCode: "transaction_failed",
@@ -624,14 +624,14 @@ async function performCharge(
     const code = chainErrorCode(error);
     if (code) {
       const decoded = decodeContractError(code);
-      updateOperation(chargeId, {
+      await updateOperation(chargeId, {
         status: "rejected",
         errorCode: decoded.code,
         error: decoded.reason,
       });
       return declineCharge(config, rawMandate, input, decoded, now);
     }
-    updateOperation(chargeId, {
+    await updateOperation(chargeId, {
       status: "rejected",
       error: error instanceof Error ? error.message : String(error),
     });
@@ -657,7 +657,7 @@ async function readLiveSnapshot() {
   const config = requireConfig();
   const raw = await readRawSnapshot(config);
   const now = Math.max(Math.floor(Date.now() / 1000), raw.latestCloseTime ?? 0);
-  const mapped = mapSnapshot(raw, readJournal(), config, now);
+  const mapped = mapSnapshot(raw, await readJournal(), config, now);
   return { ok: true as const, mode: "live" as const, ...mapped };
 }
 
@@ -772,7 +772,7 @@ export async function createMandate(input: CreateMandateInput) {
       "create_mandate",
       [addressVal(config.customer.publicKey()), mandateInput],
     );
-    recordTxHash(`mandate:${id}`, invoked.hash);
+    await recordTxHash(`mandate:${id}`, invoked.hash);
     return {
       ok: true as const,
       mandate: mapMandateSummary(invoked.value, now),
@@ -840,7 +840,7 @@ export async function updateMandate(
         boolVal(autoRenew),
       ],
     );
-    recordTxHash(`mandate:${mandateId}`, invoked.hash);
+    await recordTxHash(`mandate:${mandateId}`, invoked.hash);
     return {
       ok: true as const,
       mandate: mapMandateSummary(invoked.value, now),
@@ -871,7 +871,7 @@ export async function approveRenewal(mandateId: string): Promise<ChargeResult> {
       stringVal(mandateId),
       i128Val(amount),
     ]);
-    recordTxHash(`renewal:${mandateId}`, approved.hash);
+    await recordTxHash(`renewal:${mandateId}`, approved.hash);
   } catch (error) {
     return chargeDecisionFromError(config, raw, chargeInput, error);
   }
@@ -888,7 +888,7 @@ async function setMandateState(mandateId: string, method: string) {
       method,
       [addressVal(config.customer.publicKey()), stringVal(mandateId)],
     );
-    recordTxHash(`mandate:${mandateId}`, invoked.hash);
+    await recordTxHash(`mandate:${mandateId}`, invoked.hash);
     return {
       ok: true as const,
       mandate: mapMandateSummary(invoked.value, now),
@@ -978,7 +978,7 @@ export async function approveActivation(
         u64Val(nextChargeAt),
       ],
     );
-    recordTxHash(`mandate:${mandateId}`, invoked.hash);
+    await recordTxHash(`mandate:${mandateId}`, invoked.hash);
     return {
       ok: true as const,
       mandate: mapMandateSummary(invoked.value, now),
@@ -1000,11 +1000,11 @@ export async function getChargeById(chargeId: string) {
     stringVal(chargeId),
   ]);
   if (raw) {
-    return { ok: true as const, charge: mapChargeRecord(raw, config, readJournal()) };
+    return { ok: true as const, charge: mapChargeRecord(raw, config, await readJournal()) };
   }
-  const declined = readJournal().declinedCharges.find((charge) => charge.id === chargeId);
+  const declined = (await readJournal()).declinedCharges.find((charge) => charge.id === chargeId);
   if (declined) return { ok: true as const, charge: declined };
-  const operation = findOperationById(chargeId);
+  const operation = await findOperationById(chargeId);
   if (operation?.kind === "charge") {
     if (
       operation.txHash &&
@@ -1012,10 +1012,10 @@ export async function getChargeById(chargeId: string) {
     ) {
       const resolved = await resolveSubmittedCharge(config, operation);
       if (resolved.state === "confirmed") {
-        updateOperation(chargeId, { status: "confirmed", txHash: operation.txHash });
+        await updateOperation(chargeId, { status: "confirmed", txHash: operation.txHash });
         return {
           ok: true as const,
-          charge: mapChargeRecord(resolved.charge, config, readJournal()),
+          charge: mapChargeRecord(resolved.charge, config, await readJournal()),
         };
       }
     }
@@ -1054,7 +1054,7 @@ function highestBatchNo(settlements: RawSettlementRecord[]): number {
 export async function listSettlements() {
   const config = requireConfig();
   const settlements = await readContract<RawSettlementRecord[]>(config, "settlements");
-  const journal = readJournal();
+  const journal = await readJournal();
   return {
     ok: true as const,
     settlements: settlements.map((record) => mapSettlementRecord(record, journal)),
@@ -1073,10 +1073,10 @@ export async function settleBatch() {
       "settle_batch",
       [addressVal(config.admin.publicKey()), stringVal(settlementId), stringVal(batchNo)],
     );
-    recordTxHash(`settlement:${settlementId}`, invoked.hash);
+    await recordTxHash(`settlement:${settlementId}`, invoked.hash);
     return {
       ok: true as const,
-      settlement: mapSettlementRecord(invoked.value, readJournal()),
+      settlement: mapSettlementRecord(invoked.value, await readJournal()),
       txHash: invoked.hash,
     };
   } catch (error) {
@@ -1110,10 +1110,10 @@ export async function claimMerchant(merchantId: string) {
         stringVal(batchNo),
       ],
     );
-    recordTxHash(`settlement:${settlementId}`, invoked.hash);
+    await recordTxHash(`settlement:${settlementId}`, invoked.hash);
     return {
       ok: true as const,
-      settlement: mapSettlementRecord(invoked.value, readJournal()),
+      settlement: mapSettlementRecord(invoked.value, await readJournal()),
       txHash: invoked.hash,
     };
   } catch (error) {
@@ -1212,8 +1212,8 @@ export async function createAgent(input: CreateAgentInput) {
       "create_agent_budget",
       [addressVal(config.customer.publicKey()), agentInput],
     );
-    recordTxHash(`agent:${id}`, invoked.hash);
-    recordAgentActivity({
+    await recordTxHash(`agent:${id}`, invoked.hash);
+    await recordAgentActivity({
       id: newId("aat"),
       agentId: id,
       kind: "mandate",
@@ -1241,7 +1241,7 @@ async function recordAgentDecline(
   reason: string,
   now: number,
 ) {
-  recordAgentActivity({
+  await recordAgentActivity({
     id: newId("aat"),
     agentId,
     kind: "declined",
@@ -1365,7 +1365,7 @@ export async function agentPurchase(
     const approvalId = newId("apv");
     const invoiceId = newId("inv_agent");
     const createdAt = new Date(now * 1000).toISOString();
-    upsertPendingApproval({
+    await upsertPendingApproval({
       id: approvalId,
       agentId,
       merchantId: input.merchantId,
@@ -1412,7 +1412,7 @@ export async function agentPurchase(
 export async function approveAgentActivity(agentId: string, activityId: string): Promise<ChargeResult> {
   const config = requireConfig();
   const now = await ledgerTimestamp(config);
-  const approval = findPendingApproval(activityId, agentId);
+  const approval = await findPendingApproval(activityId, agentId);
   if (!approval) {
     throw new ApiError(404, "not_found", "This approval request is no longer pending.");
   }
@@ -1428,7 +1428,7 @@ export async function approveAgentActivity(agentId: string, activityId: string):
     const code = chainErrorCode(error);
     if (!code) throw error;
     const decoded = decodeContractError(code);
-    removePendingApproval(activityId);
+    await removePendingApproval(activityId);
     await recordAgentDecline(
       agentId,
       approval.merchantId,
@@ -1456,7 +1456,7 @@ export async function approveAgentActivity(agentId: string, activityId: string):
     source: "agent",
     description: approval.description,
   });
-  removePendingApproval(activityId);
+  await removePendingApproval(activityId);
   if (!result.ok) {
     await recordAgentDecline(
       agentId,
@@ -1471,12 +1471,12 @@ export async function approveAgentActivity(agentId: string, activityId: string):
 }
 
 export async function declineAgentActivity(agentId: string, activityId: string) {
-  const approval = findPendingApproval(activityId, agentId);
+  const approval = await findPendingApproval(activityId, agentId);
   if (!approval) {
     throw new ApiError(404, "not_found", "This approval request is no longer pending.");
   }
-  removePendingApproval(activityId);
-  recordAgentActivity({
+  await removePendingApproval(activityId);
+  await recordAgentActivity({
     id: activityId,
     agentId,
     kind: "declined",
@@ -1498,8 +1498,8 @@ export async function revokeAgent(agentId: string) {
       addressVal(config.customer.publicKey()),
       stringVal(agentId),
     ]);
-    recordTxHash(`agent:${agentId}`, invoked.hash);
-    recordAgentActivity({
+    await recordTxHash(`agent:${agentId}`, invoked.hash);
+    await recordAgentActivity({
       id: newId("aat"),
       agentId,
       kind: "revoked",
@@ -1550,8 +1550,8 @@ export async function vaultAction(action: "deposit" | "withdraw", amount: number
       txHash,
       createdAt: new Date(now * 1000).toISOString(),
     };
-    recordTxHash(`vault:${txHash}`, txHash);
-    recordVaultTransaction(transaction);
+    await recordTxHash(`vault:${txHash}`, txHash);
+    await recordVaultTransaction(transaction);
     const vault = await readVault(config);
     return {
       ok: true as const,

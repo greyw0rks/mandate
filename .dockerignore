@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.atlas
+.impeccable
+.env
+.env.local
+.env.*.local
+.mandate-live*.json
+contracts
+*.log
+tsconfig.tsbuildinfo
+work-verify.log

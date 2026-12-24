@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     const limit = Number(url.searchParams.get("limit") ?? 50);
     return {
       ok: true as const,
-      deliveries: listWebhookDeliveries(
+      deliveries: await listWebhookDeliveries(
         identity.merchantId,
         Number.isFinite(limit) ? limit : 50,
       ),

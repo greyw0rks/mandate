@@ -12,7 +12,9 @@ export async function GET(request: Request) {
     const identity = authorizeMerchant(request, "webhooks:read");
     return {
       ok: true as const,
-      endpoints: listWebhookEndpoints(identity.merchantId).map(({ secret: _secret, ...endpoint }) => endpoint),
+      endpoints: (await listWebhookEndpoints(identity.merchantId)).map(
+        ({ secret: _secret, ...endpoint }) => endpoint,
+      ),
     };
   });
 }
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
       identity.merchantId ?? (typeof input.merchantId === "string" && input.merchantId
         ? input.merchantId
         : "reel");
-    const endpoint = createWebhookEndpoint({
+    const endpoint = await createWebhookEndpoint({
       merchantId,
       url: input.url ?? "",
       events: input.events,
