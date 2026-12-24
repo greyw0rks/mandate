@@ -53,7 +53,9 @@ export interface LiveJournal {
   webhookDeliveries: WebhookDelivery[];
 }
 
-const JOURNAL_FILE = path.join(process.cwd(), ".mandate-live-state.json");
+const JOURNAL_FILE =
+  process.env.MANDATE_JOURNAL_FILE?.trim() ||
+  path.join(process.cwd(), ".mandate-live-state.json");
 
 function emptyJournal(): LiveJournal {
   return {
@@ -97,6 +99,7 @@ export function readJournal(): LiveJournal {
 }
 
 function writeJournal(journal: LiveJournal) {
+  fs.mkdirSync(path.dirname(JOURNAL_FILE), { recursive: true });
   const temporary = `${JOURNAL_FILE}.${process.pid}.tmp`;
   fs.writeFileSync(temporary, `${JSON.stringify(journal, null, 2)}\n`, { mode: 0o600 });
   fs.renameSync(temporary, JOURNAL_FILE);
