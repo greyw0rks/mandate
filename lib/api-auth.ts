@@ -50,7 +50,7 @@ function uniqueScopes(scopes: unknown): string[] {
     .filter((scope): scope is string => typeof scope === "string")
     .map((scope) => scope.trim())
     .filter((scope) => allowed.has(scope));
-  return cleaned.length > 0 ? [...new Set(cleaned)] : [...MERCHANT_DEFAULT_SCOPES];
+  return [...new Set(cleaned)];
 }
 
 function parseKeyList(raw: string): StoredApiKey[] {

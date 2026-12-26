@@ -60,6 +60,24 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const RPC_RETRY_DELAYS_MS = [500, 1200, 2500];
+
+async function withRpcRetry(operation, label = "Stellar RPC") {
+  let lastError;
+  for (let attempt = 0; attempt <= RPC_RETRY_DELAYS_MS.length; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      lastError = error;
+      const delay = RPC_RETRY_DELAYS_MS[attempt];
+      if (delay === undefined) break;
+      console.warn(`  retrying ${label} after transient error: ${error?.message ?? error}`);
+      await sleep(delay);
+    }
+  }
+  throw lastError;
+}
+
 function contractErrorCode(message) {
   const raw = String(message ?? "");
   const match = raw.match(/Error\(Contract,\s*#(\d+)\)/i) || raw.match(/Contract,\s*#(\d+)/i);
@@ -74,7 +92,7 @@ async function fundAccount(keypair) {
   try {
     await server.getAccount(keypair.publicKey());
   } catch {
-    await server.requestAirdrop(keypair.publicKey());
+    await withRpcRetry(() => server.requestAirdrop(keypair.publicKey()), "Friendbot");
   }
   for (let attempt = 0; attempt < 40; attempt += 1) {
     try {
@@ -94,7 +112,7 @@ async function horizonAccount(address) {
 }
 
 async function submitClassic(keypair, operations) {
-  const account = await server.getAccount(keypair.publicKey());
+  const account = await withRpcRetry(() => server.getAccount(keypair.publicKey()), "getAccount");
   const tx = new TransactionBuilder(account, {
     fee: "10000",
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -102,11 +120,16 @@ async function submitClassic(keypair, operations) {
   for (const operation of operations) tx.addOperation(operation);
   const built = tx.setTimeout(180).build();
   built.sign(keypair);
-  const sent = await server.sendTransaction(built);
+  const sent = await withRpcRetry(() => server.sendTransaction(built), "sendTransaction");
   if (sent.status === "ERROR") throw new Error("Funding transaction rejected.");
   for (let attempt = 0; attempt < 45; attempt += 1) {
     await sleep(1000);
-    const confirmed = await server.getTransaction(sent.hash);
+    let confirmed;
+    try {
+      confirmed = await withRpcRetry(() => server.getTransaction(sent.hash), "getTransaction");
+    } catch {
+      continue;
+    }
     if (confirmed.status === "SUCCESS") return sent.hash;
     if (confirmed.status === "FAILED") throw new Error(`Transaction failed: ${sent.hash}`);
   }
@@ -159,7 +182,7 @@ async function ensureUsdcBalance(keypair, minimum) {
 }
 
 async function invoke(keypair, contractId, method, args = []) {
-  const account = await server.getAccount(keypair.publicKey());
+  const account = await withRpcRetry(() => server.getAccount(keypair.publicKey()), "getAccount");
   const tx = new TransactionBuilder(account, {
     fee: "100000",
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -167,7 +190,7 @@ async function invoke(keypair, contractId, method, args = []) {
     .addOperation(new Contract(contractId).call(method, ...args))
     .setTimeout(180)
     .build();
-  const simulation = await server.simulateTransaction(tx);
+  const simulation = await withRpcRetry(() => server.simulateTransaction(tx), "simulateTransaction");
   if (rpc.Api.isSimulationError(simulation)) {
     return {
       ok: false,
@@ -178,13 +201,18 @@ async function invoke(keypair, contractId, method, args = []) {
   }
   const ready = rpc.assembleTransaction(tx, simulation).build();
   ready.sign(keypair);
-  const submitted = await server.sendTransaction(ready);
+  const submitted = await withRpcRetry(() => server.sendTransaction(ready), "sendTransaction");
   if (submitted.status === "ERROR") {
     return { ok: false, stage: "submit", error: "Stellar rejected the transaction." };
   }
   for (let attempt = 0; attempt < 60; attempt += 1) {
     await sleep(1000);
-    const result = await server.getTransaction(submitted.hash);
+    let result;
+    try {
+      result = await withRpcRetry(() => server.getTransaction(submitted.hash), "getTransaction");
+    } catch {
+      continue;
+    }
     if (result.status === "SUCCESS") {
       return {
         ok: true,
@@ -200,7 +228,7 @@ async function invoke(keypair, contractId, method, args = []) {
 }
 
 async function read(contractId, sourceAddress, method, args = []) {
-  const account = await server.getAccount(sourceAddress);
+  const account = await withRpcRetry(() => server.getAccount(sourceAddress), "getAccount");
   const tx = new TransactionBuilder(account, {
     fee: "100000",
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -208,7 +236,7 @@ async function read(contractId, sourceAddress, method, args = []) {
     .addOperation(new Contract(contractId).call(method, ...args))
     .setTimeout(90)
     .build();
-  const simulation = await server.simulateTransaction(tx);
+  const simulation = await withRpcRetry(() => server.simulateTransaction(tx), "simulateTransaction");
   if (rpc.Api.isSimulationError(simulation) || !simulation.result) {
     throw new Error(`${method} read failed: ${simulation.error ?? "no result"}`);
   }

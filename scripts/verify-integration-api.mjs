@@ -60,6 +60,9 @@ check(
   `${me.body?.account?.merchantId} · ${me.body?.account?.keyHint}`,
 );
 const merchantId = me.body?.account?.merchantId;
+const scopes = Array.isArray(me.body?.account?.scopes) ? me.body.account.scopes : [];
+const authHeaders = { Authorization: `Bearer ${key}` };
+const jsonHeaders = { ...authHeaders, "Content-Type": "application/json" };
 
 const status = await api("/api/v1/chain/status");
 check("chain status is reachable", status.response.status === 200 && status.body?.mode === "live", status.body?.mode);
@@ -72,6 +75,27 @@ const merchantMandate = mandates.find(
 );
 check("live snapshot exposes an active merchant mandate", Boolean(merchantMandate), merchantMandate?.id);
 
+const listedMandates = await api("/api/v1/mandates", { headers: authHeaders });
+check(
+  "GET /mandates lists only the calling merchant's mandates",
+  listedMandates.response.status === 200 &&
+    Array.isArray(listedMandates.body?.mandates) &&
+    listedMandates.body.mandates.length > 0 &&
+    listedMandates.body.mandates.every((mandate) => mandate.merchantId === merchantId) &&
+    listedMandates.body.mandates.some((mandate) => mandate.id === merchantMandate?.id),
+  `${listedMandates.body?.mandates?.length ?? 0} mandates`,
+);
+
+const listedCharges = await api("/api/v1/charges", { headers: authHeaders });
+check(
+  "GET /charges lists only the calling merchant's charges",
+  listedCharges.response.status === 200 &&
+    Array.isArray(listedCharges.body?.charges) &&
+    listedCharges.body.charges.length > 0 &&
+    listedCharges.body.charges.every((charge) => charge.merchantId === merchantId),
+  `${listedCharges.body?.charges?.length ?? 0} charges`,
+);
+
 const crossMerchant = await api(`/api/v1/mandates/${merchantMandate?.id ?? "missing"}`, {
   headers: { Authorization: `Bearer ${key}` },
 });
@@ -80,6 +104,33 @@ check(
   crossMerchant.response.status === 200 && crossMerchant.body?.mandate?.merchantId === merchantId,
   String(crossMerchant.response.status),
 );
+
+const otherMandate = mandates.find(
+  (mandate) => mandate.merchantId !== merchantId && mandate.status !== "revoked",
+);
+if (otherMandate) {
+  const foreignMandate = await api(`/api/v1/mandates/${otherMandate.id}`, { headers: authHeaders });
+  check(
+    "merchant key cannot read another merchant's mandate",
+    foreignMandate.response.status === 403 && foreignMandate.body?.error?.code === "merchant_mismatch",
+    foreignMandate.body?.error?.code,
+  );
+} else {
+  check("another merchant's mandate available for isolation check", false);
+}
+
+const foreignCharge = charges.find((charge) => charge.merchantId !== merchantId);
+if (foreignCharge) {
+  const foreignChargeResult = await api(`/api/v1/charges/${foreignCharge.id}`, { headers: authHeaders });
+  check(
+    "merchant key cannot read another merchant's charge",
+    foreignChargeResult.response.status === 403 &&
+      foreignChargeResult.body?.error?.code === "merchant_mismatch",
+    foreignChargeResult.body?.error?.code,
+  );
+} else {
+  check("another merchant's charge available for isolation check", false);
+}
 
 const otherMerchant = ["quill", "stack"].find((candidate) => candidate !== merchantId) ?? "quill";
 const crossCharge = await api("/api/v1/charges", {
@@ -114,6 +165,108 @@ check(
   vaultMutation.response.status === 403 && vaultMutation.body?.error?.code === "operator_only",
   vaultMutation.body?.error?.code,
 );
+
+const batchMutation = await api("/api/v1/settlements/batch", {
+  method: "POST",
+  headers: authHeaders,
+});
+check(
+  "merchant key cannot trigger a multi-merchant settlement batch",
+  batchMutation.response.status === 403 && batchMutation.body?.error?.code === "operator_only",
+  batchMutation.body?.error?.code,
+);
+
+const pauseTarget = scopes.includes("mandates:write") ? otherMandate : merchantMandate;
+const pauseExpected = scopes.includes("mandates:write") ? "merchant_mismatch" : "insufficient_scope";
+const pauseAttempt = await api(`/api/v1/mandates/${pauseTarget?.id ?? "missing"}/pause`, {
+  method: "POST",
+  headers: authHeaders,
+});
+check(
+  "merchant key cannot pause a mandate outside its authority",
+  pauseAttempt.response.status === 403 && pauseAttempt.body?.error?.code === pauseExpected,
+  pauseAttempt.body?.error?.code,
+);
+
+const patchAttempt = await api(`/api/v1/mandates/${pauseTarget?.id ?? "missing"}`, {
+  method: "PATCH",
+  headers: jsonHeaders,
+  body: JSON.stringify({ maxAmount: 1 }),
+});
+check(
+  "merchant key cannot edit a mandate outside its authority",
+  patchAttempt.response.status === 403 && patchAttempt.body?.error?.code === pauseExpected,
+  patchAttempt.body?.error?.code,
+);
+
+const agentId = snapshot.body?.state?.agents?.[0]?.id ?? "agt_verify_missing";
+const agentPurchaseAttempt = await api(`/api/v1/agents/${agentId}/purchase`, {
+  method: "POST",
+  headers: jsonHeaders,
+  body: JSON.stringify({ merchantId: otherMerchant, amount: 1 }),
+});
+const agentPurchaseExpected = scopes.includes("agents:write") ? "merchant_mismatch" : "insufficient_scope";
+check(
+  "merchant key cannot submit an agent purchase for another merchant",
+  agentPurchaseAttempt.response.status === 403 &&
+    agentPurchaseAttempt.body?.error?.code === agentPurchaseExpected,
+  agentPurchaseAttempt.body?.error?.code,
+);
+
+const badJson = await api("/api/v1/charges", {
+  method: "POST",
+  headers: jsonHeaders,
+  body: "{not-json",
+});
+check(
+  "malformed JSON returns 400 invalid_json",
+  badJson.response.status === 400 && badJson.body?.error?.code === "invalid_json",
+  badJson.body?.error?.code,
+);
+
+const shortCode = await api("/api/v1/activations", {
+  method: "POST",
+  headers: { ...jsonHeaders, "x-forwarded-for": "198.51.100.11" },
+  body: JSON.stringify({ code: "1234" }),
+});
+check(
+  "incomplete payment code returns 400 invalid_code",
+  shortCode.response.status === 400 && shortCode.body?.error?.code === "invalid_code",
+  shortCode.body?.error?.code,
+);
+
+const unknownCode = await api("/api/v1/activations", {
+  method: "POST",
+  headers: { ...jsonHeaders, "x-forwarded-for": "198.51.100.12" },
+  body: JSON.stringify({ code: "0000000000000000" }),
+});
+check(
+  "unknown payment code returns 404 not_found",
+  unknownCode.response.status === 404 && unknownCode.body?.error?.code === "not_found",
+  unknownCode.body?.error?.code,
+);
+
+const rateLimitIp = `203.0.113.${Math.floor(Math.random() * 200) + 1}`;
+let rateLimitedAt = 0;
+for (let attempt = 1; attempt <= 13; attempt += 1) {
+  const response = await api("/api/v1/activations", {
+    method: "POST",
+    headers: { ...jsonHeaders, "x-forwarded-for": rateLimitIp },
+    body: JSON.stringify({ code: "1111" }),
+  });
+  if (response.response.status === 429) {
+    rateLimitedAt = attempt;
+    check(
+      "activation code attempts are rate limited at twelve per minute",
+      attempt === 13 && response.body?.error?.code === "rate_limited",
+      `attempt ${attempt} · ${response.body?.error?.code}`,
+    );
+    break;
+  }
+}
+if (rateLimitedAt === 0) {
+  check("activation code attempts are rate limited at twelve per minute", false, "no 429 returned");
+}
 
 const ownCharge = charges.find(
   (charge) => charge.merchantId === merchantId && charge.status === "confirmed" && charge.invoiceId,
@@ -155,6 +308,67 @@ if (ownCharge) {
 } else {
   check("confirmed charge available for idempotency replay", false);
 }
+
+const balanceBefore = snapshot.body?.state?.vault?.available ?? 0;
+const confirmedBefore = charges.filter(
+  (charge) => charge.merchantId === merchantId && charge.status === "confirmed",
+).length;
+const invoicePrefix = `inv_verify_${Date.now()}`;
+const overLimit = await api("/api/v1/charges", {
+  method: "POST",
+  headers: jsonHeaders,
+  body: JSON.stringify({
+    mandateId: merchantMandate?.id ?? "missing",
+    merchantId,
+    invoiceId: `${invoicePrefix}_40`,
+    amount: 40,
+  }),
+});
+check(
+  "40.00 USDC charge is declined by the contract as over_limit",
+  overLimit.response.status === 200 &&
+    overLimit.body?.status === "declined" &&
+    overLimit.body?.code === "over_limit",
+  `${overLimit.body?.status} · ${overLimit.body?.code}`,
+);
+
+const justAboveLimit = await api("/api/v1/charges", {
+  method: "POST",
+  headers: jsonHeaders,
+  body: JSON.stringify({
+    mandateId: merchantMandate?.id ?? "missing",
+    merchantId,
+    invoiceId: `${invoicePrefix}_1501`,
+    amount: (merchantMandate?.maxAmount ?? 15) + 0.01,
+  }),
+});
+check(
+  "charge one cent above the mandate limit is declined by the contract",
+  justAboveLimit.response.status === 200 &&
+    justAboveLimit.body?.status === "declined" &&
+    justAboveLimit.body?.code === "over_limit",
+  `${justAboveLimit.body?.status} · ${justAboveLimit.body?.code}`,
+);
+
+const afterDeclines = await api("/api/v1/chain/snapshot");
+const chargesAfterDeclines = afterDeclines.body?.state?.charges ?? [];
+const confirmedAfter = chargesAfterDeclines.filter(
+  (charge) => charge.merchantId === merchantId && charge.status === "confirmed",
+).length;
+check(
+  "declined charges leave vault balance and confirmed charge count unchanged",
+  afterDeclines.body?.state?.vault?.available === balanceBefore && confirmedAfter === confirmedBefore,
+  `vault ${balanceBefore} -> ${afterDeclines.body?.state?.vault?.available} · confirmed ${confirmedBefore} -> ${confirmedAfter}`,
+);
+check(
+  "declined charge requests are recorded for the merchant ledger",
+  chargesAfterDeclines.some(
+    (charge) =>
+      charge.merchantId === merchantId &&
+      charge.status === "declined" &&
+      charge.invoiceId === `${invoicePrefix}_40`,
+  ),
+);
 
 let server = null;
 let receiveResolve;

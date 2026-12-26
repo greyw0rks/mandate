@@ -1,5 +1,5 @@
 import { apiHandler, parseJson } from "@/lib/api-response";
-import { authorizeMerchant } from "@/lib/api-auth";
+import { assertMerchantAccess, authorizeMerchant } from "@/lib/api-auth";
 import { ApiError } from "@/lib/stellar/api-error";
 import { getMandateById, updateMandate } from "@/lib/stellar/service";
 import { emitWebhookEvent } from "@/lib/stellar/webhooks";
@@ -34,7 +34,9 @@ export async function PATCH(
 ) {
   const { id } = await params;
   return apiHandler(async () => {
-    authorizeMerchant(request, "mandates:write");
+    const identity = authorizeMerchant(request, "mandates:write");
+    const current = await getMandateById(id);
+    assertMerchantAccess(identity, current.mandate.merchantId);
     const patch = await parseJson<MandatePatch>(request);
     const result = await updateMandate(id, patch);
     emitWebhookEvent("mandate.updated", {

@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "noEmit": false,
+    "incremental": false,
+    "rootDir": ".",
+    "outDir": ".test-dist",
+    "plugins": []
+  },
+  "include": [
+    "tests/**/*.ts",
+    "lib/api-auth.ts",
+    "lib/stellar/amounts.ts",
+    "lib/stellar/rate-limit.ts",
+    "lib/stellar/contract-errors.ts",
+    "lib/stellar/api-error.ts",
+    "lib/types.ts"
+  ],
+  "exclude": ["node_modules", ".test-dist", ".next"]
+}

@@ -32,7 +32,7 @@ export class ChainCallError extends Error {
 
 const servers = new Map<string, rpc.Server>();
 
-const RPC_RETRY_DELAYS_MS = [350, 900];
+const RPC_RETRY_DELAYS_MS = [350, 900, 2000];
 
 async function withRpcRetry<T>(operation: () => Promise<T>): Promise<T> {
   let lastError: unknown;
@@ -128,7 +128,7 @@ export async function invokeContract<T = unknown>(
   onSubmitted?: (hash: string) => void | Promise<void>,
 ): Promise<InvokeResult<T>> {
   const server = rpcServer(config);
-  const account = await server.getAccount(signer.publicKey());
+  const account = await withRpcRetry(() => server.getAccount(signer.publicKey()));
   const transaction: Transaction = new TransactionBuilder(account, {
     fee: "100000",
     networkPassphrase: config.networkPassphrase,
@@ -137,7 +137,7 @@ export async function invokeContract<T = unknown>(
     .setTimeout(180)
     .build();
 
-  const simulation = await server.simulateTransaction(transaction);
+  const simulation = await withRpcRetry(() => server.simulateTransaction(transaction));
   if (rpc.Api.isSimulationError(simulation)) {
     const message = simulationError(simulation);
     throw new ChainCallError(`${method}: ${message}`, contractErrorCode(message));
@@ -148,7 +148,20 @@ export async function invokeContract<T = unknown>(
 
   const ready = rpc.assembleTransaction(transaction, simulation).build();
   ready.sign(signer);
-  const submitted = await server.sendTransaction(ready);
+  const txHash = Buffer.from(ready.hash()).toString("hex");
+  let submitted: Awaited<ReturnType<typeof submitSignedTransaction>>;
+  try {
+    submitted = await submitSignedTransaction(server, ready, txHash);
+  } catch (error) {
+    throw new ChainCallError(
+      `${method}: submission outcome is unknown (${txHash}): ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      undefined,
+      "unknown",
+      txHash,
+    );
+  }
   if (submitted.status === "ERROR") {
     throw new ChainCallError(`${method}: Stellar rejected the transaction.`, undefined, "simulation");
   }
@@ -156,7 +169,12 @@ export async function invokeContract<T = unknown>(
 
   for (let attempt = 0; attempt < 90; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 900));
-    const confirmed = await server.getTransaction(submitted.hash);
+    let confirmed;
+    try {
+      confirmed = await server.getTransaction(submitted.hash);
+    } catch {
+      continue;
+    }
     if (confirmed.status === "SUCCESS") {
       const value = confirmed.returnValue
         ? (scValToNative(confirmed.returnValue) as T)
@@ -178,6 +196,31 @@ export async function invokeContract<T = unknown>(
     "unknown",
     submitted.hash,
   );
+}
+
+async function submitSignedTransaction(
+  server: rpc.Server,
+  transaction: Transaction,
+  hash: string,
+) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= RPC_RETRY_DELAYS_MS.length; attempt += 1) {
+    try {
+      const submitted = await server.sendTransaction(transaction);
+      if (submitted.status !== "TRY_AGAIN_LATER") return submitted;
+      lastError = new Error("Stellar RPC asked to retry submission.");
+    } catch (error) {
+      lastError = error;
+      const existing = await server.getTransaction(hash).catch(() => null);
+      if (existing && (existing.status === "SUCCESS" || existing.status === "FAILED")) {
+        return { status: "PENDING" as const, hash };
+      }
+    }
+    const delay = RPC_RETRY_DELAYS_MS[attempt];
+    if (delay === undefined) break;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+  throw lastError ?? new Error("Stellar RPC did not accept the transaction.");
 }
 
 export async function ledgerTimestamp(config: ChainConfig): Promise<number> {

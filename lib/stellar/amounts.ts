@@ -5,11 +5,11 @@ export function toAtomic(value: number | string): bigint {
   if (!Number.isFinite(numeric) || numeric < 0) {
     throw new Error("Amount must be a non-negative number.");
   }
-  const fixed = numeric.toFixed(7);
-  if (!/^\d+\.\d{7}$/.test(fixed)) {
+  const fixed = numeric.toFixed(12);
+  if (!/^\d+\.\d{12}$/.test(fixed) || !fixed.endsWith("00000")) {
     throw new Error("Amount must have at most seven decimal places.");
   }
-  return BigInt(fixed.replace(".", ""));
+  return BigInt(fixed.slice(0, -5).replace(".", ""));
 }
 
 export function toAmount(value: bigint | number | string | null | undefined): number {

@@ -24,7 +24,7 @@ const DOC_NAV = [
   { label: "Payment codes", href: "#payment-codes" },
   { label: "API reference", href: "#api" },
   { label: "Webhooks", href: "#webhooks" },
-  { label: "Agent SDK", href: "#agents" },
+  { label: "Agent budgets", href: "#agents" },
   { label: "Contracts", href: "#contracts" },
   { label: "Security", href: "#security" },
 ];
@@ -32,11 +32,11 @@ const DOC_NAV = [
 const API_ROWS = [
   ["GET", "/api/v1/me", "Resolve the calling key, merchant and scopes"],
   ["GET, POST", "/api/v1/mandates", "List or create payment mandates"],
-  ["POST", "/api/v1/mandates", "Create a payment mandate (customer)"],
   ["GET, PATCH", "/api/v1/mandates/:id", "Retrieve or update permissions and status"],
+  ["POST", "/api/v1/mandates/:id/renewal", "Customer approves a renewal charge"],
   ["POST", "/api/v1/activations", "Request merchant binding for a payment code"],
   ["POST", "/api/v1/activations/:id/approve", "Customer approves binding"],
-  ["POST", "/api/v1/charges", "Submit a payment request (idempotent by invoiceId)"],
+  ["GET, POST", "/api/v1/charges", "List charges or submit a payment request (idempotent by invoiceId)"],
   ["GET", "/api/v1/charges/:id", "Retrieve payment result"],
   ["POST", "/api/v1/mandates/:id/pause", "Pause future charges"],
   ["POST", "/api/v1/mandates/:id/resume", "Resume paused collection"],
@@ -55,7 +55,9 @@ const API_ROWS = [
   ["DELETE", "/api/v1/webhooks/:id", "Remove a webhook endpoint"],
   ["POST", "/api/v1/webhooks/:id/test", "Deliver a signed test event"],
   ["GET", "/api/v1/webhooks/deliveries", "Inspect recent webhook deliveries"],
-  ["POST", "/api/v1/vault", "Deposit or withdraw customer vault funds (operator only)"],
+  ["GET, POST", "/api/v1/vault", "Read the vault or deposit/withdraw customer funds (write is operator only)"],
+  ["GET", "/api/v1/chain/status", "Read live chain status and the accounting invariant"],
+  ["GET", "/api/v1/chain/snapshot", "Read the full contract snapshot"],
 ];
 
 const EVENTS = [

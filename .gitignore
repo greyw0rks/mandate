@@ -12,3 +12,4 @@ tsconfig.tsbuildinfo
 contracts/target
 contracts/test_snapshots
 .mandate-live*.json
+.test-dist

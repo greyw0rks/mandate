@@ -121,7 +121,11 @@ export function DashboardClient() {
     ? state.merchants.find((merchant) => merchant.id === selectedMandate.merchantId)
     : undefined;
 
-  const utilization = Math.min(99, Math.round((state.metrics.monthlyCommitments / 2500) * 100));
+  const committedBase = state.vault.available + state.metrics.monthlyCommitments;
+  const utilization =
+    committedBase > 0
+      ? Math.min(100, Math.round((state.metrics.monthlyCommitments / committedBase) * 100))
+      : 0;
 
   const exportCsv = () => {
     const rows = [
@@ -170,7 +174,7 @@ export function DashboardClient() {
           <div
             className="utilization-ring"
             style={{ "--progress": `${utilization * 3.6}deg` } as React.CSSProperties}
-            aria-label={`${utilization}% of monthly budget committed`}
+            aria-label={`${utilization}% of vault funds committed to monthly payments`}
           >
             <div className="utilization-ring__inner">
               <strong>{utilization}%</strong>

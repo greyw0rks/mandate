@@ -435,6 +435,10 @@ async function resolveSubmittedCharge(
     return charge ? { state: "confirmed", charge } : { state: "pending" };
   }
   if (result.status === "FAILED") return { state: "failed" };
+  const ageMs = Date.now() - Date.parse(operation.updatedAt || operation.createdAt);
+  if (Number.isFinite(ageMs) && ageMs > 210_000) {
+    return { state: "failed" };
+  }
   return { state: "pending" };
 }
 

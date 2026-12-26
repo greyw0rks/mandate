@@ -1,9 +1,24 @@
 import { apiHandler, parseJson } from "@/lib/api-response";
 import { authorizeMerchant } from "@/lib/api-auth";
 import { ApiError } from "@/lib/stellar/api-error";
-import { submitCharge } from "@/lib/stellar/service";
+import { getLiveSnapshot, submitCharge } from "@/lib/stellar/service";
 import { emitWebhookEvent } from "@/lib/stellar/webhooks";
 import type { ChargeInput } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  return apiHandler(async () => {
+    const identity = authorizeMerchant(request, "charges:read");
+    const snapshot = await getLiveSnapshot();
+    const charges = identity.merchantId
+      ? snapshot.state.charges.filter(
+          (charge) => charge.merchantId === identity.merchantId,
+        )
+      : snapshot.state.charges;
+    return { ok: true as const, charges };
+  });
+}
 
 export async function POST(request: Request) {
   return apiHandler(async () => {

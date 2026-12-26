@@ -7,6 +7,7 @@
     "build": "next build --webpack",
     "start": "next start --hostname 0.0.0.0",
     "typecheck": "tsc --noEmit",
+    "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "convex:dev": "convex dev --once",
     "convex:deploy": "convex deploy",
     "journal:to-convex": "node scripts/migrate-journal-to-convex.mjs",

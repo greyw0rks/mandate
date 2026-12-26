@@ -1,6 +1,6 @@
 import { apiHandler } from "@/lib/api-response";
-import { authorizeMerchant } from "@/lib/api-auth";
-import { pauseMandate } from "@/lib/stellar/service";
+import { assertMerchantAccess, authorizeMerchant } from "@/lib/api-auth";
+import { getMandateById, pauseMandate } from "@/lib/stellar/service";
 import { emitWebhookEvent } from "@/lib/stellar/webhooks";
 
 export async function POST(
@@ -9,7 +9,9 @@ export async function POST(
 ) {
   const { id } = await params;
   return apiHandler(async () => {
-    authorizeMerchant(request, "mandates:write");
+    const identity = authorizeMerchant(request, "mandates:write");
+    const current = await getMandateById(id);
+    assertMerchantAccess(identity, current.mandate.merchantId);
     const result = await pauseMandate(id);
     emitWebhookEvent("mandate.paused", {
       merchantId: result.mandate.merchantId,
