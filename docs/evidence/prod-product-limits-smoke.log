@@ -1,0 +1,52 @@
+MANDATE production verification — 2026-12-26 (UTC)
+
+Release:
+  code commit: d552d44622f32d63049b20f19933bff231cd62ef
+  Render service: srv-dcmopst6e07s73dg9i00
+  Render clean deploy: dep-dcnr39f40ujc7380bb70 (live 2026-12-26T12:24:17Z)
+  Convex production: merry-stoat-904 https://merry-stoat-904.convex.cloud
+  network: Stellar testnet (no mainnet opt-in)
+
+Convex migration:
+  migrated: true
+  records: 28
+  txHashes: 18
+  webhookDeliveries: 6
+  webhookSecretsExposed: false
+
+Render/Convex configuration (names only; values not logged):
+  MANDATE_APP_URL
+  MANDATE_CONVEX_SECRET
+  MANDATE_MAINTENANCE_SECRET
+  CONVEX_URL
+  NEXT_PUBLIC_CONVEX_URL
+
+Production smoke results:
+  GET /api/v1/chain/status -> 200; mode=live, configured=true, network=testnet,
+    invariant.balanced=true
+  GET /api/v1/keys -> 200; keyCount=1, source=environment
+  GET /api/v1/settlements/automation -> 200; enabled=true, intervalMinutes=15,
+    lastRun.status=idle
+  GET /api/v1/me (same-origin operator) -> 200; operator account
+  GET /api/v1/me (existing Bearer key) -> 200; merchantId=reel, 8 scopes
+  GET /api/v1/webhooks (Bearer key) -> 200; endpointCount=1,
+    endpoint secret exposed=false
+  GET /api/v1/webhooks/deliveries?limit=20 (Bearer key) -> 200;
+    deliveryCount=6
+  Managed key lifecycle:
+    POST /api/v1/keys -> 200; merchantId=reel, scopes=["charges:read"]
+    GET /api/v1/me with new key -> 200; merchantId=reel
+    DELETE /api/v1/keys/:id -> 200
+    GET /api/v1/me with revoked key -> 401; code=invalid_api_key
+  POST /api/v1/maintenance/settlement -> 200; settled=false,
+    status=nothing_due
+  npx convex run --prod settlement:runSettlement '{}' -> ok=true, status=idle
+  Convex automationRuns -> recorded idle settlement runs (2026-12-26T12:25Z)
+  Render runtime logs after clean redeploy -> no Unauthorized Convex call or 500
+    errors in the checked window
+
+Notes:
+  - The first deploy promotion (dep-dcnqtqi9lscs73c3odeg) served a stale route
+    manifest; a clean no-cache redeploy of the same commit fixed it.
+  - Verification used the Render service, Convex production deployment and the
+    existing environment Bearer key. No generated key or secret value is logged.
