@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { validCadence, cadenceLabel } from "./cadence";
 import { advanceNextCharge, billingPeriod, randomCode, randomHex } from "./format";
 import { createSeedState, demoHash, isSeedableState, merchantById } from "./data";
 import {
@@ -109,6 +110,14 @@ function outstandingCharges(state: LedgerState, merchantId?: string) {
       !charge.settled &&
       (!merchantId || charge.merchantId === merchantId),
   );
+}
+
+function normalizeDemoPeriods(state: LedgerState) {
+  return {
+    ...state,
+    merchants: state.merchants.map(m => m.intervalDays === 30 ? { ...m, intervalLabel: "per UTC calendar month" } : m),
+    mandates: state.mandates.map(m => ({ ...m, intervalLabel: cadenceLabel(m.intervalDays, m.type) })),
+  };
 }
 
 class ApiRequestError extends Error {
@@ -763,8 +772,8 @@ export function MandateProvider({
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
         if (isSeedableState(parsed)) {
-          stateRef.current = parsed;
-          setState(parsed);
+          stateRef.current = normalizeDemoPeriods(parsed);
+          setState(stateRef.current);
         }
       }
     } catch {
@@ -835,16 +844,22 @@ export function MandateProvider({
             method: "POST",
             body: JSON.stringify(input),
           });
+          if (!result || !["confirmed", "declined", "pending"].includes(result.status)) {
+            throw new Error("Missing payment confirmation");
+          }
           await refreshLive();
           return result;
         } catch (error) {
           const current = stateRef.current;
+          const rejected = error instanceof ApiRequestError && error.status >= 400 &&
+            error.status < 500 && error.status !== 408;
           return {
             ok: false,
-            status: "declined",
-            code: "invalid",
-            title: "Charge request failed",
-            reason: errorMessage(error),
+            status: rejected ? "declined" : "pending",
+            code: rejected ? "invalid" : "pending_confirmation",
+            title: rejected ? "Charge request failed" : "Payment status unknown",
+            reason: rejected ? errorMessage(error) :
+              "Confirmation was interrupted. Check the original invoice before retrying.",
             balanceAfter: current.vault.available,
             merchantBalanceAfter: merchantBalance(current, input.merchantId),
           };
@@ -859,6 +874,7 @@ export function MandateProvider({
 
   const createMandate = useCallback(
     async (input: CreateMandateInput): Promise<Mandate> => {
+      if (!validCadence(input.type, input.intervalDays)) throw new Error("Choose a supported UTC calendar period.");
       if (modeRef.current === "live") {
         const response = await apiRequest<{ ok: true; mandate: Mandate }>(
           "/api/v1/mandates",
@@ -881,7 +897,7 @@ export function MandateProvider({
         exactAmount: input.exactAmount,
         asset: "USDC",
         intervalDays: input.intervalDays,
-        intervalLabel: input.intervalLabel,
+        intervalLabel: cadenceLabel(input.intervalDays, input.type),
         nextCharge:
           input.intervalDays === 0
             ? new Date().toISOString().slice(0, 10)
@@ -1887,7 +1903,7 @@ export function MandateProvider({
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
-        if (isSeedableState(parsed)) nextState = parsed;
+        if (isSeedableState(parsed)) nextState = normalizeDemoPeriods(parsed);
       }
     } catch {
       nextState = null;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMandate } from "@/lib/store";
 import { Ban, CheckCircle2, Clock3, RefreshCw, ShieldCheck } from "lucide-react";
 import { money, shortHash } from "@/lib/format";
 import type { ChargeResult } from "@/lib/types";
@@ -11,6 +12,7 @@ export function ChargeResultCard({
   result: ChargeResult;
   merchantName: string;
 }) {
+  const { mode } = useMandate();
   const isApproved = result.ok;
   const isPending = result.status === "pending";
   const tone = isApproved ? "approved" : isPending ? "pending" : "declined";
@@ -51,18 +53,21 @@ export function ChargeResultCard({
           </span>
           {result.charge?.txHash && (
             <span>
-              Ref: <code>{shortHash(result.charge.txHash)}</code>
+              {mode === "demo" ? "Browser simulation" :
+                <a href={`https://stellar.expert/explorer/testnet/tx/${result.charge.txHash}`} target="_blank" rel="noreferrer">
+                  View on Stellar · {shortHash(result.charge.txHash)}
+                </a>}
             </span>
           )}
         </div>
-        {!isApproved && !isPending && (
+        {!isApproved && !isPending && result.code !== "invalid" && result.code !== "duplicate" && (
           <em>
             <ShieldCheck size={13} /> Customer balance unchanged · no funds moved
           </em>
         )}
         {isPending && (
           <em>
-            <ShieldCheck size={13} /> Submitted on Stellar · waiting for ledger confirmation
+            <ShieldCheck size={13} /> Awaiting verification · balances may be out of date
           </em>
         )}
       </div>

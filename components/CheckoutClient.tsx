@@ -1,5 +1,7 @@
 "use client";
 
+import { newInvoice } from "@/lib/invoices";
+import { useInvoiceCharge } from "@/lib/useInvoiceCharge";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -26,7 +28,6 @@ import { MandateLogo, MerchantMark } from "./Brand";
 import { ChargeResultCard } from "./ChargeResultCard";
 import { formatCodeInput, MERCHANTS } from "@/lib/data";
 import { useMandate } from "@/lib/store";
-import { useWallet } from "@/lib/wallet";
 import { longDate, money, shortAddress } from "@/lib/format";
 import type { ChargeResult, Mandate } from "@/lib/types";
 
@@ -52,7 +53,7 @@ const MERCHANT_CONTENT: Record<
       "Cancel your billing relationship anytime",
     ],
     plan: "ReelRank Plus",
-    planNote: "Personalized picks · 15 USDC per 30 days",
+    planNote: "Personalized picks · 15 USDC per UTC calendar month",
   },
   quill: {
     eyebrow: "A calmer place to write",
@@ -99,16 +100,13 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
     resumeMandate,
     revokeMandate,
     mode,
-    chain,
+    chain, liveConfigured, useLiveAccount,
   } = useMandate();
-  const { wallet } = useWallet();
   const live = mode === "live";
   const customerShort =
-    wallet
-      ? shortAddress(wallet.address)
-      : live && chain?.customerAddress
+    live && chain?.customerAddress
         ? shortAddress(chain.customerAddress)
-        : "GAY7…4K2P";
+        : "Demo vault";
 
   const merchant = state.merchants.find((item) => item.id === merchantId) ?? MERCHANTS[0];
   const content = MERCHANT_CONTENT[merchant.id] ?? MERCHANT_CONTENT.reel;
@@ -116,12 +114,13 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
   const [step, setStep] = useState<"code" | "activation" | "ready">("code");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [accountRef, setAccountRef] = useState(`acct_${merchant.id}_0417`);
-  const [invoiceId, setInvoiceId] = useState(`inv_${merchant.id}_demo_001`);
-  const [result, setResult] = useState<ChargeResult | null>(null);
+  const { invoice: invoiceId, result, setResult, busy, pending, checked, send } =
+    useInvoiceCharge(merchant.id, "checkout");
   const [lastInvoice, setLastInvoice] = useState<string | null>(null);
   const [lastInvoiceAmount, setLastInvoiceAmount] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -134,8 +133,8 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
     setMessage("");
     setError("");
     setAccountRef(`acct_${merchant.id}_0417`);
-    setInvoiceId(`inv_${merchant.id}_demo_001`);
-  }, [merchant.id]);
+
+  }, [merchant.id, mode]);
 
   const selectedMandate = useMemo(
     () => (selectedId ? state.mandates.find((mandate) => mandate.id === selectedId) : undefined),
@@ -195,6 +194,8 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
   };
 
   const createDemoPending = async () => {
+    if (creating) return;
+    setCreating(true);
     try {
       const mandate = await createMandate({
         merchantId: merchant.id,
@@ -205,7 +206,7 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
         intervalLabel: "Monthly",
         expiresAt: expiryAfterYear(),
         autoRenew: true,
-        billingDay: new Date().getDate(),
+        billingDay: new Date().getUTCDate(),
         totalCap: merchant.price * 12,
         maxCharges: 12,
         description: `${merchant.name} — ${content.plan}`,
@@ -218,6 +219,8 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
       setMessage(`Pending code ${mandate.code} created. Press Continue to send the activation request to ${merchant.name}.`);
     } catch (error) {
       setError(error instanceof Error ? error.message : "The pending payment code could not be created.");
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -235,25 +238,15 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
 
   const runCharge = async (amount = chargeAmount, customInvoice?: string) => {
     if (!selectedMandate) return;
-    const invoice =
-      customInvoice?.trim() ||
-      invoiceId.trim() ||
-      `inv_${merchant.id}_${Date.now().toString(36)}`;
-    const next = await submitCharge({
-      mandateId: selectedMandate.id,
-      merchantId: merchant.id,
-      amount,
-      invoiceId: invoice,
-      source: "checkout",
-      description: `${merchant.name} checkout — ${content.plan}`,
-    });
-    setResult(next);
+    const invoice = customInvoice || invoiceId || newInvoice(merchant.id);
+    const next = await send({
+      mandateId: selectedMandate.id, merchantId: merchant.id, amount, invoiceId: invoice,
+    }, `${merchant.name} checkout — ${content.plan}`);
     setError("");
     setMessage("");
-    if (next.ok) {
+    if (next?.ok) {
       setLastInvoice(invoice);
       setLastInvoiceAmount(amount);
-      setInvoiceId(`inv_${merchant.id}_demo_${Date.now().toString(36)}`);
     }
   };
 
@@ -304,10 +297,28 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
           ))}
         </div>
         <span className="checkout-secure-pill">
-          <ShieldCheck size={14} /> {live ? "Stellar testnet · Live" : "Stellar testnet demo"}
+          <ShieldCheck size={14} /> {live ? "Stellar testnet · Live" : "Browser simulation"}
         </span>
       </header>
 
+      <div className="checkout-mode-note">
+        {live ? "Testnet USDC only. The deployment signs transactions for the shared test account." :
+          "This checkout runs locally. No Stellar transaction will be submitted."}
+        {!live && liveConfigured && <button type="button" onClick={() => void useLiveAccount()}>Switch to live testnet</button>}
+        {live && state.vault.available < chargeAmount && (
+          <div role="status">
+            Shared testnet vault has {money(state.vault.available, 2)} USDC available.
+            {" "}<a href="https://horizon-testnet.stellar.org/transactions/646ea47f5a691d4c7067db71f6bfc9a13e7d4213181be97867577ed7a0eb00af/operations"
+              target="_blank" rel="noreferrer">Inspect a previous ReelRank charge</a>
+            {" "}or <Link href="/app?tour=1">choose the browser demo</Link>.
+          </div>
+        )}
+        {pending && <div role="status">Unconfirmed invoice {pending.invoiceId} · {money(pending.amount, 2)} USDC
+          <button type="button" disabled={busy} onClick={() => void send(pending, "Checkout recovery")}>
+            {busy ? "Checking…" : checked ? "Retry same invoice" : "Check payment status"}
+          </button>
+        </div>}
+      </div>
       <main className="checkout-layout">
         <section className="checkout-storefront">
           <div className="checkout-store-brand">
@@ -470,9 +481,9 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
                     <code>{pausedCode.code}</code>
                   </button>
                 )}
-                <button type="button" className="checkout-demo-code checkout-demo-code--generate" onClick={createDemoPending}>
+                <button type="button" className="checkout-demo-code checkout-demo-code--generate" disabled={creating || busy || !!pending} onClick={createDemoPending}>
                   <span>
-                    <strong>Generate a pending code</strong>
+                    <strong>{creating ? "Creating code…" : "Generate a pending code"}</strong>
                     <small>Test the full customer-approved activation flow</small>
                   </span>
                   <Sparkles size={17} />
@@ -533,7 +544,7 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
                 </div>
                 <div>
                   <dt>Frequency</dt>
-                  <dd>{selectedMandate.intervalLabel} · {merchant.intervalLabel}</dd>
+                  <dd>{selectedMandate.intervalLabel}</dd>
                 </div>
                 <div>
                   <dt>Authorized duration</dt>
@@ -558,7 +569,7 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
               </div>
 
               <div className="checkout-activation-actions">
-                <button type="button" className="btn btn-dark-ghost" onClick={resetToCode}>
+                <button type="button" className="btn btn-dark-ghost" disabled={busy} onClick={resetToCode}>
                   Decline request
                 </button>
                 <button type="button" className="btn btn-lime" onClick={approveActivation}>
@@ -616,7 +627,7 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
                 <button
                   type="button"
                   className="btn btn-black"
-                  onClick={() => runCharge(chargeAmount)}
+                  disabled={busy || !!pending} onClick={() => runCharge(chargeAmount)}
                 >
                   <CreditCard size={16} /> Submit charge
                 </button>
@@ -632,7 +643,7 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
                 <button
                   type="button"
                   className="checkout-test checkout-test--danger"
-                  onClick={() => runCharge(overLimitAttempt)}
+                  disabled={busy || !!pending} onClick={() => runCharge(overLimitAttempt)}
                 >
                   <ShieldAlert size={17} />
                   <span>
@@ -643,7 +654,7 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
                 <button
                   type="button"
                   className="checkout-test"
-                  onClick={() => runCharge(chargeAmount)}
+                  disabled={busy || !!pending} onClick={() => runCharge(chargeAmount)}
                 >
                   <RefreshCw size={17} />
                   <span>
@@ -655,7 +666,7 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
                   <button
                     type="button"
                     className="checkout-test"
-                    onClick={() => runCharge(lastInvoiceAmount ?? chargeAmount, lastInvoice)}
+                    disabled={busy || !!pending} onClick={() => runCharge(lastInvoiceAmount ?? chargeAmount, lastInvoice)}
                   >
                     <RefreshCw size={17} />
                     <span>
@@ -723,7 +734,7 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
                 </div>
               </div>
 
-              <button type="button" className="checkout-use-another" onClick={resetToCode}>
+              <button type="button" className="checkout-use-another" disabled={busy} onClick={resetToCode}>
                 <ArrowLeft size={14} /> Use a different payment code
               </button>
             </div>

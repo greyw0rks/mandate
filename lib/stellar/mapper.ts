@@ -1,3 +1,4 @@
+import { cadenceLabel as intervalLabel } from "../cadence";
 import { MERCHANTS } from "@/lib/data";
 import type {
   Agent,
@@ -193,14 +194,6 @@ function mapPaymentType(type: number): PaymentType {
   if (type === 2) return "variable";
   if (type === 3) return "agent";
   return "conditional";
-}
-
-function intervalLabel(intervalDays: number, paymentType: PaymentType): string {
-  if (paymentType === "one-time") return "One-time";
-  if (paymentType === "agent") return "Per purchase";
-  if (intervalDays === 30) return "Monthly";
-  if (intervalDays === 365) return "Yearly";
-  return intervalDays > 0 ? `Every ${intervalDays} days` : "Per charge";
 }
 
 function mapChargeSource(source: number): Charge["source"] {

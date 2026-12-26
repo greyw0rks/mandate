@@ -1,3 +1,4 @@
+import { validCadence } from "../cadence";
 import { randomBytes, randomInt } from "node:crypto";
 import { Keypair, scValToNative } from "@stellar/stellar-sdk";
 import { MERCHANTS } from "@/lib/data";
@@ -714,6 +715,9 @@ export async function getChainStatus() {
 }
 
 export async function createMandate(input: CreateMandateInput) {
+  if (!validCadence(input.type, input.intervalDays)) {
+    throw new ApiError(400, "invalid_interval", "Use 30 for UTC calendar months, 365 for UTC calendar years or 0 for nonrecurring payments.");
+  }
   const config = requireConfig();
   const now = await ledgerTimestamp(config);
   const expiresAt = endOfDateUnix(input.expiresAt);

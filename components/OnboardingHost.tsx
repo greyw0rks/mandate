@@ -489,7 +489,7 @@ export function OnboardingHost() {
                   </div>
                   <div>
                     <dt>Billing period</dt>
-                    <dd>Every 30 days</dd>
+                    <dd>Once per UTC calendar month</dd>
                   </div>
                   <div>
                     <dt>Expires</dt>

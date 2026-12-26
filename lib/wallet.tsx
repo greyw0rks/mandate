@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -78,40 +79,56 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    let stored: WalletConnection | null = null;
-    try {
-      const raw = window.localStorage.getItem(WALLET_KEY);
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (isValidConnection(parsed)) stored = parsed;
-      }
-    } catch {
-      stored = null;
-    }
-    if (stored) setWallet(stored);
-    setHydrated(true);
-    if (!stored) return () => { cancelled = true; };
+  const generation = useRef(0);
 
-    void (async () => {
+  useEffect(() => {
+    const verify = async () => {
+      const ticket = ++generation.current;
+      let stored: WalletConnection | null = null;
       try {
+        const raw = window.localStorage.getItem(WALLET_KEY);
+        if (!raw) {
+          setWallet(null);
+          return;
+        }
+        const parsed: unknown = JSON.parse(raw);
+        if (!isValidConnection(parsed)) throw new Error("Invalid wallet record");
+        stored = parsed;
         const freighter = await loadFreighter();
         const status = await freighter.isConnected();
-        if (cancelled || status.error || !Boolean(status.isConnected)) return;
-        const current = await freighter.getAddress();
-        if (cancelled || current.error || !current.address) return;
-        if (current.address !== stored!.address) {
-          const updated = { ...stored!, address: current.address };
-          setWallet(updated);
-          persistWallet(updated);
+        if (status.error || !status.isConnected) throw new Error("Disconnected");
+        const [account, network] = await Promise.all([freighter.getAddress(), freighter.getNetwork()]);
+        if (ticket !== generation.current) return;
+        if (account.error || network.error || account.address !== stored.address ||
+            network.networkPassphrase !== STELLAR_TESTNET_PASSPHRASE) {
+          throw new Error("Wallet account or network changed");
         }
+        setWallet(stored);
       } catch {
-        // Keep the last linked wallet when the extension is unavailable.
+        if (ticket !== generation.current) return;
+        setWallet(null);
+        persistWallet(null);
+        setError("Wallet verification failed. Reconnect your testnet account to continue.");
+      } finally {
+        if (ticket === generation.current) setHydrated(true);
       }
-    })();
-
-    return () => { cancelled = true; };
+    };
+    const onFocus = () => { void verify(); };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === WALLET_KEY || event.key === null) void verify();
+    };
+    void verify();
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("storage", onStorage);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void verify();
+    }, 30000);
+    return () => {
+      generation.current++;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   const connect = useCallback(async (): Promise<WalletConnection | null> => {
@@ -162,6 +179,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         networkPassphrase: network.networkPassphrase,
         connectedAt: new Date().toISOString(),
       };
+      generation.current++;
+      setHydrated(true);
       setWallet(connection);
       persistWallet(connection);
       return connection;
@@ -179,6 +198,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const disconnect = useCallback(() => {
+    generation.current++;
+    setHydrated(true);
     setWallet(null);
     setError(null);
     persistWallet(null);

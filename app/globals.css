@@ -16348,3 +16348,20 @@ body.onboarding-open {
     letter-spacing: 0.06em;
   }
 }
+
+.checkout-mode-note {
+  max-width: 66rem;
+  margin: 12px auto;
+  padding: 8px 18px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.checkout-mode-note button {
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  padding: 8px 12px;
+}
+.checkout-charge-box small, .checkout-test small { overflow-wrap: anywhere; }

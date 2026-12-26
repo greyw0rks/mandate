@@ -16,7 +16,7 @@ export const MERCHANTS: Merchant[] = [
     product: "Movie ratings & personalized picks",
     category: "Entertainment",
     price: 15,
-    intervalLabel: "every 30 days",
+    intervalLabel: "per UTC calendar month",
     intervalDays: 30,
     payoutAddress: "GA4R…REEL9F2K",
     accent: "#D46A50",
@@ -29,7 +29,7 @@ export const MERCHANTS: Merchant[] = [
     product: "AI writing software",
     category: "Software",
     price: 10,
-    intervalLabel: "every 30 days",
+    intervalLabel: "per UTC calendar month",
     intervalDays: 30,
     payoutAddress: "GB7Q…QUILL3M8P",
     accent: "#E7C779",
@@ -42,7 +42,7 @@ export const MERCHANTS: Merchant[] = [
     product: "Developer hosting",
     category: "Infrastructure",
     price: 5,
-    intervalLabel: "every 30 days",
+    intervalLabel: "per UTC calendar month",
     intervalDays: 30,
     payoutAddress: "GC2S…STACK7Q1D",
     accent: "#7BB661",
@@ -526,6 +526,7 @@ export function isSeedableState(value: unknown): value is LedgerState {
   const candidate = value as Partial<LedgerState>;
   return (
     candidate.version === 1 &&
+    Array.isArray(candidate.merchants) &&
     Array.isArray(candidate.mandates) &&
     Array.isArray(candidate.charges) &&
     Boolean(candidate.vault)

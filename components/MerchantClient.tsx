@@ -1,5 +1,8 @@
 "use client";
 
+import { newInvoice } from "@/lib/invoices";
+import { useInvoiceCharge } from "@/lib/useInvoiceCharge";
+import { useSettlementAutomation } from "@/lib/useSettlementAutomation";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -44,8 +47,9 @@ function labelFor(date: Date, range: ChartRange) {
 }
 
 export function MerchantClient() {
-  const { state, claimMerchant, findMandateByCode, submitCharge, mode, chain } = useMandate();
+  const { state, claimMerchant, findMandateByCode, mode, chain } = useMandate();
   const live = mode === "live";
+  const { schedule } = useSettlementAutomation(live);
   const [merchantId, setMerchantId] = useState("reel");
   const [range, setRange] = useState<ChartRange>("Daily");
   const [notice, setNotice] = useState("");
@@ -53,9 +57,9 @@ export function MerchantClient() {
   const [settlementMode, setSettlementMode] = useState<"claim" | "batch">("batch");
   const [chargeCode, setChargeCode] = useState("");
   const [chargeAmount, setChargeAmount] = useState("15");
-  const [chargeInvoice, setChargeInvoice] = useState("inv_reel_web_001");
-  const [chargeResult, setChargeResult] = useState<ChargeResult | null>(null);
-  const [chargeBusy, setChargeBusy] = useState(false);
+  const { invoice: chargeInvoice, setInvoice: setChargeInvoice, result: chargeResult,
+    setResult: setChargeResult, busy: chargeBusy, pending, checked, send } =
+    useInvoiceCharge(merchantId, "renewal");
 
   const merchant = state.merchants.find((item) => item.id === merchantId) ?? state.merchants[0];
   const overLimitAmount = merchant.price + 25;
@@ -63,9 +67,9 @@ export function MerchantClient() {
   useEffect(() => {
     setChargeCode("");
     setChargeAmount(String(merchant.price));
-    setChargeInvoice(`inv_${merchant.id}_web_001`);
+
     setChargeResult(null);
-  }, [merchant.id, merchant.price]);
+  }, [merchant.id, merchant.price, mode]);
   const merchantCharges = state.charges
     .filter((charge) => charge.merchantId === merchant.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -169,27 +173,10 @@ export function MerchantClient() {
       });
       return;
     }
-    const invoice =
-      overrides?.invoice?.trim() ||
-      chargeInvoice.trim() ||
-      `inv_${merchant.id}_web_${Date.now().toString(36)}`;
-    setChargeBusy(true);
-    try {
-      const next = await submitCharge({
-        mandateId: mandate.id,
-        merchantId: merchant.id,
-        amount,
-        invoiceId: invoice,
-        source: "renewal",
-        description: `${merchant.name} merchant renewal — ${amount.toFixed(2)} USDC`,
-      });
-      setChargeResult(next);
-      if (next.ok) {
-        setChargeInvoice(`inv_${merchant.id}_web_${Date.now().toString(36)}`);
-      }
-    } finally {
-      setChargeBusy(false);
-    }
+    await send({
+      mandateId: mandate.id, merchantId: merchant.id, amount,
+      invoiceId: overrides?.invoice?.trim() || chargeInvoice.trim() || newInvoice(merchant.id),
+    }, `${merchant.name} merchant renewal — ${amount.toFixed(2)} USDC`);
   };
 
   const exportPayments = () => {
@@ -417,7 +404,7 @@ export function MerchantClient() {
                 <label>
                   <span>Invoice ID</span>
                   <input
-                    value={chargeInvoice}
+                    disabled={chargeBusy || !!pending} value={chargeInvoice}
                     onChange={(event) => setChargeInvoice(event.target.value)}
                   />
                 </label>
@@ -428,7 +415,7 @@ export function MerchantClient() {
                 type="button"
                 className="btn btn-lime"
                 onClick={() => requestCharge()}
-                disabled={chargeBusy || chargeCode.replace(/\D/g, "").length !== 16}
+                disabled={chargeBusy || !!pending || chargeCode.replace(/\D/g, "").length !== 16}
               >
                 <CreditCard size={15} /> {chargeBusy ? "Submitting…" : "Request charge"}
               </button>
@@ -436,11 +423,15 @@ export function MerchantClient() {
                 type="button"
                 className="btn btn-dark-ghost"
                 onClick={() => requestCharge({ amount: overLimitAmount })}
-                disabled={chargeBusy || chargeCode.replace(/\D/g, "").length !== 16}
+                disabled={chargeBusy || !!pending || chargeCode.replace(/\D/g, "").length !== 16}
               >
                 Attempt {money(overLimitAmount, 2)} USDC
               </button>
             </div>
+            {pending && <button type="button" className="btn btn-lime" disabled={chargeBusy}
+              onClick={() => void send(pending, "Merchant recovery")}>
+              {checked ? "Retry same invoice" : "Check payment status"} · {money(pending.amount, 2)} USDC
+            </button>}
             {chargeResult && (
               <div className="merchant-charge-result">
                 <ChargeResultCard result={chargeResult} merchantName={merchant.name} />
@@ -604,7 +595,7 @@ export function MerchantClient() {
           </div>
           <div className="merchant-pref-note">
             <ShieldCheck size={15} />
-            <span>{live ? "Only manual claims and batch settlement are exposed. Scheduled and threshold payouts are not enabled yet." : "Only manual claims and batch settlement are exposed in this demonstration. Scheduled and threshold payouts are not enabled yet."}</span>
+            <span>{schedule}</span>
           </div>
           <Link href="/developers" className="merchant-dev-link">
             Merchant API &amp; webhook health <ArrowUpRight size={14} />

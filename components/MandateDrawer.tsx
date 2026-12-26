@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { cadenceLabel as intervalCopy } from "@/lib/cadence";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -31,7 +32,6 @@ import {
 import { CredentialVisual } from "./PaymentCredential";
 import { MerchantMark, StatusPill } from "./Brand";
 import { useMandate } from "@/lib/store";
-import { useWallet } from "@/lib/wallet";
 import { longDate, money, shortAddress } from "@/lib/format";
 import type { CreateMandateInput, Mandate, PaymentType } from "@/lib/types";
 
@@ -101,15 +101,6 @@ function defaultExpiry() {
   return isoDate(date);
 }
 
-function intervalCopy(days: number, type: PaymentType) {
-  if (type === "one-time") return "One-time";
-  if (type === "agent") return "Per purchase";
-  if (days === 365) return "Yearly";
-  if (days === 90) return "Quarterly";
-  if (days === 14) return "Every 14 days";
-  return "Monthly";
-}
-
 export function MandateDrawer({
   open,
   onClose,
@@ -124,13 +115,10 @@ export function MandateDrawer({
     mode,
     chain,
   } = useMandate();
-  const { wallet } = useWallet();
   const customerShort =
-    wallet
-      ? shortAddress(wallet.address)
-      : mode === "live" && chain?.customerAddress
+    mode === "live" && chain?.customerAddress
         ? shortAddress(chain.customerAddress)
-        : "GAY7…4K2P";
+        : "Demo vault";
   const [step, setStep] = useState(1);
   const [merchantId, setMerchantId] = useState("reel");
   const [search, setSearch] = useState("");
@@ -259,7 +247,7 @@ export function MandateDrawer({
     expiresAt: expiry,
     autoRenew,
     requireRenewalApproval,
-    billingDay: new Date().getDate(),
+    billingDay: new Date().getUTCDate(),
     totalCap: paymentType === "agent" ? undefined : Number(totalCap) || undefined,
     maxCharges: paymentType === "agent" ? undefined : Number(maxCharges) || undefined,
     allowPriceIncrease,
@@ -323,7 +311,7 @@ export function MandateDrawer({
       ? `${selectedMerchant.name} may collect ${maxAmount.toFixed(2)} USDC once, until ${longDate(expiry)}. You may revoke this authorization before it is charged.`
       : paymentType === "agent"
         ? `${selectedAgent?.name ?? "Your agent"} may spend up to ${maxAmount.toFixed(2)} USDC per purchase at ${selectedMerchant.name} until ${longDate(expiry)}. Every purchase also draws from the agent's shared monthly budget.`
-        : `${selectedMerchant.name} may collect up to ${maxAmount.toFixed(2)} USDC ${intervalDays === 30 ? "once every 30 days" : intervalDays === 365 ? "once every year" : intervalDays === 90 ? "once every 90 days" : `once every ${intervalDays} days`} until ${longDate(expiry)}. You may revoke this authorization at any time. Previously confirmed charges remain payable.`;
+        : `${selectedMerchant.name} may collect up to ${maxAmount.toFixed(2)} USDC ${intervalDays === 365 ? "once per UTC calendar year" : "once per UTC calendar month"} until ${longDate(expiry)}. You may revoke this authorization at any time. Previously confirmed charges remain payable.`;
 
   const checkoutHref = `/checkout/${selectedMerchant.id}`;
 
@@ -570,10 +558,8 @@ export function MandateDrawer({
                             disabled={paymentType !== "fixed"}
                             onChange={(event) => setIntervalDays(Number(event.target.value))}
                           >
-                            <option value={14}>Every 14 days</option>
-                            <option value={30}>Monthly · every 30 days</option>
-                            <option value={90}>Quarterly · every 90 days</option>
-                            <option value={365}>Yearly · every 365 days</option>
+                            <option value={30}>Calendar month (UTC)</option>
+                            <option value={365}>Calendar year (UTC)</option>
                           </select>
                         </div>
                         <div className="field-group">
@@ -782,7 +768,7 @@ export function MandateDrawer({
                 <div className="drawer-panel" key="step-5">
                   <div className="drawer-section-head">
                     <div>
-                      <h3>Read it before you sign it</h3>
+                      <h3>Review your authorization</h3>
                       <p>This is the full authorization statement. The payment code is not a bearer instrument.</p>
                     </div>
                   </div>

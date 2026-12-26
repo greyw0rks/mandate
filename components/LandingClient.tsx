@@ -213,7 +213,7 @@ export function LandingClient() {
                   Take the guided tour <ArrowRight size={17} />
                 </Link>
                 <Link href="/checkout/reel" className="btn btn-glass btn-large">
-                  Try ReelRank checkout <ArrowUpRight size={17} />
+                  Verify on Stellar testnet <ArrowUpRight size={17} />
                 </Link>
               </div>
               <div className="hero-support">
@@ -402,7 +402,7 @@ export function LandingClient() {
           <div className="section-head section-head--split">
             <h2>See what your approval actually allows.</h2>
             <p>
-              Every rule is legible before you sign it and visible again at the moment a charge is
+              Every rule is legible before you approve it and visible again at the moment a charge is
               attempted. The contract is the final authority, not the checkout page.
             </p>
           </div>

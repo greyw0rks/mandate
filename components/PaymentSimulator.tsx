@@ -44,7 +44,7 @@ type LogEntry = {
   reason: string;
 };
 
-const FREQUENCIES = ["Monthly", "Quarterly", "Yearly"] as const;
+const FREQUENCIES = ["Monthly", "Yearly"] as const;
 const EXPIRIES = ["December 2027", "December 2030", "December 2036"] as const;
 
 function codeFor(parts: (string | number | boolean)[]) {
@@ -305,7 +305,7 @@ export function PaymentSimulator() {
 
         <div className="sim-control-row">
           <div className="sim-control-block">
-            <label className="sim-label">Billing frequency</label>
+            <label className="sim-label">Calendar period (UTC)</label>
             <div className="segmented" role="group" aria-label="Billing frequency">
               {FREQUENCIES.map((item) => (
                 <button
