@@ -1,0 +1,159 @@
+1440 / status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=37/32/3
+1440 /app status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=28/13/0
+1440 /app/mandates status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=27/20/0
+1440 /app/activity status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=7/11/0
+1440 /app/vault status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=11/10/1
+1440 /checkout/reel status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=5/8/1
+1440 /agents status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=17/13/3
+1440 /merchant status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=15/15/3
+1440 /settlement status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=12/14/0
+1440 /developers status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=16/14/1
+1440 /docs status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=0/17/0
+768 / status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=37/32/3
+768 /app status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=28/13/0
+768 /app/mandates status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=27/20/0
+768 /app/activity status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=7/11/0
+768 /app/vault status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=11/10/1
+768 /checkout/reel status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=5/8/1
+768 /agents status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=17/13/3
+768 /merchant status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=15/15/3
+768 /settlement status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=12/14/0
+768 /developers status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=16/14/1
+768 /docs status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=0/17/0
+360 / status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=37/32/3
+360 /app status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=28/13/0
+360 /app/mandates status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=27/20/0
+360 /app/activity status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=7/11/0
+360 /app/vault status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=11/10/1
+360 /checkout/reel status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=5/8/1
+360 /agents status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=17/13/3
+360 /merchant status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=15/15/3
+360 /settlement status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=12/14/0
+360 /developers status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=16/14/1
+360 /docs status=200 overflow=0 sync=false consoleErr=0 pageErr=0 httpErr=0 controls=0/17/0
+
+SUMMARY
+{
+  "keyboard": [
+    {
+      "tag": "a",
+      "text": "mandate",
+      "href": "/",
+      "outline": "solid 2px",
+      "boxShadow": false,
+      "visible": true
+    },
+    {
+      "tag": "a",
+      "text": "Product",
+      "href": "#product",
+      "outline": "solid 2px",
+      "boxShadow": true,
+      "visible": true
+    },
+    {
+      "tag": "a",
+      "text": "How it works",
+      "href": "#how",
+      "outline": "solid 2px",
+      "boxShadow": false,
+      "visible": true
+    },
+    {
+      "tag": "a",
+      "text": "Merchants",
+      "href": "#merchants",
+      "outline": "solid 2px",
+      "boxShadow": false,
+      "visible": true
+    },
+    {
+      "tag": "a",
+      "text": "Agents",
+      "href": "#agents",
+      "outline": "solid 2px",
+      "boxShadow": false,
+      "visible": true
+    },
+    {
+      "tag": "a",
+      "text": "Developers",
+      "href": "#developers",
+      "outline": "solid 2px",
+      "boxShadow": false,
+      "visible": true
+    },
+    {
+      "tag": "a",
+      "text": "Documentation",
+      "href": "/docs",
+      "outline": "solid 2px",
+      "boxShadow": false,
+      "visible": true
+    },
+    {
+      "tag": "a",
+      "text": "Launch app",
+      "href": "/app",
+      "outline": "solid 2px",
+      "boxShadow": true,
+      "visible": true
+    },
+    {
+      "tag": "a",
+      "text": "Create a payment code",
+      "href": "/app?create=1",
+      "outline": "solid 2px",
+      "boxShadow": true,
+      "visible": true
+    },
+    {
+      "tag": "a",
+      "text": "Try merchant checkout",
+      "href": "/checkout/reel",
+      "outline": "solid 2px",
+      "boxShadow": false,
+      "visible": true
+    },
+    {
+      "tag": "button",
+      "text": "ReelRank",
+      "href": null,
+      "outline": "solid 2px",
+      "boxShadow": false,
+      "visible": true
+    },
+    {
+      "tag": "button",
+      "text": "Quill",
+      "href": null,
+      "outline": "solid 2px",
+      "boxShadow": false,
+      "visible": true
+    }
+  ],
+  "reducedMotion": {
+    "h1": "Automatic\nPayments",
+    "syncing": false,
+    "reduced": true,
+    "errors": []
+  },
+  "checkoutRejection": {
+    "alert": "No payment authorization matches that 16-digit code. Check the digits or use an available code below."
+  },
+  "syncRecovery": {
+    "failureState": {
+      "body": "Stellar testnet unreachable\n\nThe live read did not complete, so the app is holding off rather than showing demo data. Nothing was changed.\n\nFailed to fetch\nRetry live sync",
+      "retryVisible": true
+    },
+    "recovered": {
+      "syncing": false,
+      "h1": "Automatic\nPayments"
+    }
+  },
+  "refreshPersistence": {
+    "sameVisibleText": true,
+    "before": "mandate Overview Mandates Activity Vault Agents Settlements Anshika Khola GC4L…RAHZ · Testnet Vault The source of funds for every mandate. Available money stays yours to withdraw; upcoming commitments",
+    "after": "mandate Overview Mandates Activity Vault Agents Settlements Anshika Khola GC4L…RAHZ · Testnet Vault The source of funds for every mandate. Available money stays yours to withdraw; upcoming commitments"
+  }
+}

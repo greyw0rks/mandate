@@ -1,0 +1,32 @@
+PASS  unauthenticated /me returns 401 — unauthorized
+PASS  unknown key returns 401 — invalid_api_key
+PASS  valid key resolves merchant and scopes — reel · mdt_live_b2…576d
+PASS  chain status is reachable — live
+PASS  live snapshot exposes an active merchant mandate — mdt_my03rrhi_aba900
+PASS  GET /mandates lists only the calling merchant's mandates — 5 mandates
+PASS  GET /charges lists only the calling merchant's charges — 11 charges
+PASS  merchant owns its mandate through GET /mandates/:id — 200
+PASS  merchant key cannot read another merchant's mandate — merchant_mismatch
+PASS  merchant key cannot read another merchant's charge — merchant_mismatch
+PASS  merchant key cannot charge another merchant — merchant_mismatch
+PASS  merchant key cannot mutate the customer vault — operator_only
+PASS  merchant key cannot trigger a multi-merchant settlement batch — operator_only
+PASS  merchant key cannot pause a mandate outside its authority — insufficient_scope
+PASS  merchant key cannot edit a mandate outside its authority — insufficient_scope
+PASS  merchant key cannot submit an agent purchase for another merchant — insufficient_scope
+PASS  malformed JSON returns 400 invalid_json — invalid_json
+PASS  incomplete payment code returns 400 invalid_code — invalid_code
+PASS  unknown payment code returns 404 not_found — not_found
+PASS  activation code attempts are rate limited at twelve per minute — attempt 13 · rate_limited
+PASS  invoice replay is idempotent — chg_my25rv1p_bf5520
+PASS  changed invoice terms return 409 — invoice_conflict
+PASS  40.00 USDC charge is declined by the contract as over_limit — declined · over_limit
+PASS  charge one cent above the mandate limit is declined by the contract — declined · over_limit
+PASS  declined charges leave vault balance and confirmed charge count unchanged — vault 80 -> 80 · confirmed 2 -> 2
+PASS  declined charge requests are recorded for the merchant ledger
+PASS  webhook endpoint registers and returns secret once — whk_ee4047cff5e9443c865c
+PASS  endpoint list omits the signing secret
+PASS  test event delivers with valid HMAC signature — delivered
+PASS  delivery headers are present — webhook.test
+
+30/30 checks passed.

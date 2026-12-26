@@ -1,0 +1,61 @@
+MANDATE fresh testnet verification
+
+Actors (fresh synthetic testnet keys)
+  admin        GCI5IZOYHJHEBF5QNHFNO7Q3AEHJVJVKVPR2NYI7TXBIWB2KJGMYSEI2
+  customer     GDRZQV3KCVOD6AFLZN2DSRAP36LMXGEVXPANUDSPUK4DIPMDBT2ESIM4
+  reel caller  GBPL7MGJLMYZW4CQ7VMTMWSZMUTZRFHUEUT2NVZ4DSTABCWAOE7SWR6A
+  reel payout  GAHHAWMNMSKB3JJNGIZVHMP4KAYIKDL42N2FMYI2QMJORNUVXULHSBOO
+  quill caller GCA2UQNRPHIPKXIPBYZPOTEZMIKNQGW47A76OERL4Y4QF3FUVYOMEG43
+  quill payout GCFCUS56FJ3MCLV6FVTVF65IVUD2WDJTMYBKZ3TSBK3QRLAYINUTI7RF
+✓ fresh actors funded with testnet XLM
+
+✓ payout USDC trustlines and customer USDC ready
+
+ℹ️  Skipping install because wasm already installed
+ℹ️  Deploying contract using wasm hash 4718b51f8af8e76dee21d6661a1db0a3083642f0c57381f5383b726bfa54fbc3
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: 5611f57c182ebb265312a3f670f31a59d4d43fc5e1e11ccca7ded189f7e3064b
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/5611f57c182ebb265312a3f670f31a59d4d43fc5e1e11ccca7ded189f7e3064b
+🔗 https://lab.stellar.org/r/testnet/contract/CA5EMDGEKN52I2M6SLJTJNECEDEEDFLUDHYCC7K2YU5YPJGQJJ6CWKMK
+✅ Deployed!
+Fresh contract: CA5EMDGEKN52I2M6SLJTJNECEDEEDFLUDHYCC7K2YU5YPJGQJJ6CWKMK
+Token:          CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
+
+✓ Reel and Quill registered
+
+✓ customer deposits 100.00 USDC — 522e4863bc726269090ef6329c9a5093631a86b47a2b16accf8856f26d76fc6a
+✓ create Reel mandate (15.00 cap) — 0f126452c801b11759654eb26ee8931974bfa6394282c6b1b4dc8dbff16daebe
+✓ customer approves Reel mandate — 2db80857a86cd1f75813a761f16c14f94106808a6bf62254ca2cfccfb998b65e
+✓ 15.01 against 15.00 limit is rejected (#11) — stage=simulation contractCode=11 expected=#11
+✓ rejected attempt leaves vault at 100.00 and Reel credit at 0.00
+✓ 15.00 charge is confirmed — b3b11877a18bb23691d9263c7a93fe7722503891c3ec3083d7abb6dbe261f4c9
+✓ vault 85.00 · Reel credit 15.00 · token holdings 100.00
+✓ replayed invoice is rejected (#16) — stage=simulation contractCode=16 expected=#16
+✓ second 15.00 invoice in the same period is rejected (#18) — stage=simulation contractCode=18 expected=#18
+✓ declines leave vault at 85.00 and Reel credit at 15.00
+✓ create Quill mandate (10.00 cap) — 7793a3cfe26537ce7ff3545f21241738576a3b22352af07a048eb1ea025260e9
+✓ customer approves Quill mandate — 2f033b40a75525fc0fa2f15139787f884e59249ba9ceffdd641377cc37070c15
+✓ Quill 10.00 charge is confirmed — 7880aa32fdd74761252a9d51bbb2acff16cd03b428262e73fc8b91655440dbc5
+✓ vault 75.00 · Reel 15.00 · Quill 10.00
+✓ admin settles both merchants in one batch — 911e57a47e70219a16c4abf1362eda7dd9ac9e0302196225deb6f91cb89a2dd2
+✓ one payout transaction moves 15.00 to Reel and 10.00 to Quill — deltas 15 + 10 USDC
+✓ vault holdings 75.00 reconcile with customer available 75.00 and zero merchant credits
+✓ replayed batch settlement is rejected (#28) — stage=simulation contractCode=28 expected=#28
+✓ second batch with nothing due is rejected (#30) — stage=simulation contractCode=30 expected=#30
+✓ customer withdraws 10.00 directly from the contract (no API) — c44905a0920a5ff5a099c01cd1ed53ca3f1c976f088d2572017a861a9a40471b
+
+Result summary
+  contract        CA5EMDGEKN52I2M6SLJTJNECEDEEDFLUDHYCC7K2YU5YPJGQJJ6CWKMK
+  token           CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
+  deposit tx      522e4863bc726269090ef6329c9a5093631a86b47a2b16accf8856f26d76fc6a
+  charge 15.00 tx b3b11877a18bb23691d9263c7a93fe7722503891c3ec3083d7abb6dbe261f4c9
+  charge 10.00 tx 7880aa32fdd74761252a9d51bbb2acff16cd03b428262e73fc8b91655440dbc5
+  payout tx       911e57a47e70219a16c4abf1362eda7dd9ac9e0302196225deb6f91cb89a2dd2
+  withdraw tx     c44905a0920a5ff5a099c01cd1ed53ca3f1c976f088d2572017a861a9a40471b
+  checks passed   20/20
+
+✓ Release test verified on Stellar testnet.
+  Explorer: https://lab.stellar.org/r/testnet/contract/CA5EMDGEKN52I2M6SLJTJNECEDEEDFLUDHYCC7K2YU5YPJGQJJ6CWKMK
+VERIFY_MANDATE_EXIT=0

@@ -1,0 +1,7 @@
+PASS  chain status reports demo mode — demo
+PASS  checkout labels demo mode
+PASS  seeded ReelRank code resolves to an active mandate
+PASS  legitimate 15.00 charge succeeds in fallback ledger
+PASS  40.00 attempt is declined with a visible reason
+PASS  fallback ledger persists after reload — charges 56 -> 57, declined 40 stored=true
+PASS  no console/page errors in demo mode — 0

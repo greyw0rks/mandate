@@ -3,6 +3,7 @@ node_modules
 out
 .DS_Store
 *.log
+!docs/evidence/*.log
 tsconfig.tsbuildinfo
 .atlas
 .impeccable/hook.cache.json

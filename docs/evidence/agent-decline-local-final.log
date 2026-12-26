@@ -1,0 +1,9 @@
+== agent decline checks (local live server, same-origin operator) ==
+== over per-transaction limit (20 > 10) ==
+{"ok":false,"status":"declined","code":"agent_limit","title":"Per-transaction limit exceeded","reason":"This purchase exceeds the agent's per-transaction limit.","balanceAfter":80,"merchantBalanceAfter":0,"budgetRemainingAfter":25}
+== merchant outside allowlist (reel) ==
+{"ok":false,"status":"declined","code":"agent_allowlist","title":"Merchant outside agent allowlist","reason":"This merchant is not on the agent's approved merchant list.","balanceAfter":80,"merchantBalanceAfter":0,"budgetRemainingAfter":25}
+== above remaining budget (40 > 25) ==
+{"ok":false,"status":"declined","code":"agent_budget","title":"Agent budget exceeded","reason":"This purchase would exceed the agent's shared monthly budget.","balanceAfter":80,"merchantBalanceAfter":0,"budgetRemainingAfter":25}
+== snapshot after ==
+{"vault":80,"confirmed":4,"agentSpent":5,"budget":30}

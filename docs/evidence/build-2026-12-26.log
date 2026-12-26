@@ -1,0 +1,68 @@
+
+> mandate@1.0.0 build
+> next build --webpack
+
+▲ Next.js 16.5.1 (webpack)
+- Environments: .env.local
+✓ Running next.config.ts took 78ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 10.3s
+  Running TypeScript ...
+  Finished TypeScript in 5.7s ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/18) ...
+  Generating static pages using 3 workers (4/18) 
+  Generating static pages using 3 workers (8/18) 
+  Generating static pages using 3 workers (13/18) 
+✓ Generating static pages using 3 workers (18/18) in 616ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /agents
+├ ƒ /api/v1/activations
+├ ƒ /api/v1/activations/[id]/approve
+├ ƒ /api/v1/agents
+├ ƒ /api/v1/agents/[id]/approve
+├ ƒ /api/v1/agents/[id]/budget
+├ ƒ /api/v1/agents/[id]/decline
+├ ƒ /api/v1/agents/[id]/purchase
+├ ƒ /api/v1/agents/[id]/revoke
+├ ƒ /api/v1/chain/snapshot
+├ ƒ /api/v1/chain/status
+├ ƒ /api/v1/charges
+├ ƒ /api/v1/charges/[id]
+├ ƒ /api/v1/mandates
+├ ƒ /api/v1/mandates/[id]
+├ ƒ /api/v1/mandates/[id]/pause
+├ ƒ /api/v1/mandates/[id]/renewal
+├ ƒ /api/v1/mandates/[id]/resume
+├ ƒ /api/v1/mandates/[id]/revoke
+├ ƒ /api/v1/me
+├ ƒ /api/v1/settlements
+├ ƒ /api/v1/settlements/batch
+├ ƒ /api/v1/settlements/claim
+├ ƒ /api/v1/vault
+├ ƒ /api/v1/webhooks
+├ ƒ /api/v1/webhooks/[id]
+├ ƒ /api/v1/webhooks/[id]/test
+├ ƒ /api/v1/webhooks/deliveries
+├ ƒ /app
+├ ƒ /app/activity
+├ ƒ /app/mandates
+├ ƒ /app/vault
+├ ƒ /checkout
+├ ƒ /checkout/[merchant]
+├ ƒ /developers
+├ ƒ /docs
+├ ƒ /merchant
+├ ƒ /settlement
+└ ƒ /settlement/[batch]
+
+
+ƒ  (Dynamic)  server-rendered on demand
+
+BUILD_EXIT=0
