@@ -11,28 +11,40 @@ export function usd(value: number, decimals = 2) {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+function parseDate(value: string | Date) {
+  if (typeof value !== "string") return value;
+  // Calendar dates and timestamps are rendered in UTC so server and client agree.
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00Z`) : new Date(value);
+}
+
 export function shortDate(value: string | Date) {
-  const date = typeof value === "string" ? new Date(`${value}T12:00:00`) : value;
+  const date = parseDate(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
 }
 
 export function longDate(value: string | Date) {
-  const date = typeof value === "string" ? new Date(`${value}T12:00:00`) : value;
+  const date = parseDate(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
 export function monthYear(value: string | Date) {
-  const date = typeof value === "string" ? new Date(`${value}T12:00:00`) : value;
+  const date = parseDate(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return `${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
 export function dateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return `${shortDate(date)} · ${date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+  const time = date.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "UTC",
+  });
+  return `${shortDate(date)} · ${time} UTC`;
 }
 
 export function shortHash(value: string) {

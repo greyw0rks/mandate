@@ -38,9 +38,9 @@ function dayKey(date: Date) {
 
 function labelFor(date: Date, range: ChartRange) {
   if (range === "Monthly") {
-    return date.toLocaleDateString("en-US", { month: "short" });
+    return date.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
   }
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 export function MerchantClient() {
@@ -92,15 +92,15 @@ export function MerchantClient() {
       const offset = count - 1 - index;
       const start = new Date(now);
       if (range === "Daily") {
-        start.setHours(0, 0, 0, 0);
-        start.setDate(start.getDate() - offset);
+        start.setUTCHours(0, 0, 0, 0);
+        start.setUTCDate(start.getUTCDate() - offset);
       } else if (range === "Weekly") {
-        start.setHours(0, 0, 0, 0);
-        start.setDate(start.getDate() - offset * 7 - 6);
+        start.setUTCHours(0, 0, 0, 0);
+        start.setUTCDate(start.getUTCDate() - offset * 7 - 6);
       } else {
-        start.setDate(1);
-        start.setHours(0, 0, 0, 0);
-        start.setMonth(start.getMonth() - offset);
+        start.setUTCDate(1);
+        start.setUTCHours(0, 0, 0, 0);
+        start.setUTCMonth(start.getUTCMonth() - offset);
       }
       return { start, label: labelFor(start, range), confirmed: 0, settled: 0, failed: 0 };
     });

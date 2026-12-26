@@ -31,17 +31,17 @@ import { clamp, longDate, money, shortDate, shortHash } from "@/lib/format";
 import type { ChargeResult, Mandate, Merchant } from "@/lib/types";
 
 function monthGrid(isoDate: string) {
-  const date = new Date(`${isoDate}T12:00:00`);
-  const year = Number.isNaN(date.getTime()) ? 2026 : date.getFullYear();
-  const month = Number.isNaN(date.getTime()) ? 11 : date.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+  const date = new Date(`${isoDate}T12:00:00Z`);
+  const year = Number.isNaN(date.getTime()) ? 2026 : date.getUTCFullYear();
+  const month = Number.isNaN(date.getTime()) ? 11 : date.getUTCMonth();
+  const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const firstWeekday = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
   const cells: (number | null)[] = [];
   for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
   for (let day = 1; day <= daysInMonth; day += 1) cells.push(day);
   while (cells.length % 7 !== 0) cells.push(null);
   return {
-    monthLabel: date.toLocaleDateString("en-US", { month: "long" }),
+    monthLabel: date.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" }),
     year,
     cells,
   };

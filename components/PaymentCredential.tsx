@@ -6,9 +6,9 @@ import { MandateMark } from "./Brand";
 import { longDate } from "@/lib/format";
 
 function expiryLabel(value: string) {
-  const date = new Date(`${value}T12:00:00`);
+  const date = new Date(`${value}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  return date.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
 function Barcode({ seed }: { seed: string }) {
