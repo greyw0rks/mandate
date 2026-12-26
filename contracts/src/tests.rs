@@ -127,7 +127,10 @@ fn deposit_withdraw_and_invariant() {
         TokenClient::new(&f.env, &f.token).balance(&f.customer),
         9_150 * USDC
     );
-    assert_eq!(TokenClient::new(&f.env, &f.token).balance(&f.contract), 850 * USDC);
+    assert_eq!(
+        TokenClient::new(&f.env, &f.token).balance(&f.contract),
+        850 * USDC
+    );
     assert!(f.client.invariant().balanced);
 
     assert_eq!(
@@ -144,7 +147,15 @@ fn charge_enforces_activation_limit_invoice_period_and_status() {
     f.client.create_mandate(&f.customer, &input);
 
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_0", "mdt_reel_01", 20 * USDC, "inv_0", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_0",
+            "mdt_reel_01",
+            20 * USDC,
+            "inv_0",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::MandateNotActivated)
     );
 
@@ -171,28 +182,71 @@ fn charge_enforces_activation_limit_invoice_period_and_status() {
     assert!(f.client.invariant().balanced);
 
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_2", "mdt_reel_01", 25 * USDC, "inv_2", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_2",
+            "mdt_reel_01",
+            25 * USDC,
+            "inv_2",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::OverPerChargeLimit)
     );
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_3", "mdt_reel_01", 20 * USDC, "inv_1", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_3",
+            "mdt_reel_01",
+            20 * USDC,
+            "inv_1",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::DuplicateInvoice)
     );
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_4", "mdt_reel_01", 20 * USDC, "inv_4", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_4",
+            "mdt_reel_01",
+            20 * USDC,
+            "inv_4",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::BillingPeriodCharged)
     );
     assert_eq!(f.client.get_balance(&f.customer), 980 * USDC);
 
-    f.client.pause_mandate(&f.customer, &s(&f.env, "mdt_reel_01"));
+    f.client
+        .pause_mandate(&f.customer, &s(&f.env, "mdt_reel_01"));
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_5", "mdt_reel_01", 20 * USDC, "inv_5", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_5",
+            "mdt_reel_01",
+            20 * USDC,
+            "inv_5",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::MandatePaused)
     );
-    f.client.resume_mandate(&f.customer, &s(&f.env, "mdt_reel_01"));
-    f.client.revoke_mandate(&f.customer, &s(&f.env, "mdt_reel_01"));
+    f.client
+        .resume_mandate(&f.customer, &s(&f.env, "mdt_reel_01"));
+    f.client
+        .revoke_mandate(&f.customer, &s(&f.env, "mdt_reel_01"));
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_6", "mdt_reel_01", 20 * USDC, "inv_6", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_6",
+            "mdt_reel_01",
+            20 * USDC,
+            "inv_6",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::MandateRevoked)
     );
 }
@@ -211,15 +265,49 @@ fn charge_enforces_exact_amount_cap_count_expiry_and_funds() {
     create_active_mandate(&f, input);
 
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_exact", "mdt_cap", 16 * USDC, "inv_e", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_exact",
+            "mdt_cap",
+            16 * USDC,
+            "inv_e",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::ExactAmountMismatch)
     );
-    try_charge(&f, &f.merchant, "chg_a", "mdt_cap", 15 * USDC, "inv_a", SOURCE_CHECKOUT).unwrap();
+    try_charge(
+        &f,
+        &f.merchant,
+        "chg_a",
+        "mdt_cap",
+        15 * USDC,
+        "inv_a",
+        SOURCE_CHECKOUT,
+    )
+    .unwrap();
     f.env.ledger().set_timestamp(T0 + 32 * SECONDS_PER_DAY);
-    try_charge(&f, &f.merchant, "chg_b", "mdt_cap", 15 * USDC, "inv_b", SOURCE_CHECKOUT).unwrap();
+    try_charge(
+        &f,
+        &f.merchant,
+        "chg_b",
+        "mdt_cap",
+        15 * USDC,
+        "inv_b",
+        SOURCE_CHECKOUT,
+    )
+    .unwrap();
     f.env.ledger().set_timestamp(T0 + 64 * SECONDS_PER_DAY);
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_c", "mdt_cap", 15 * USDC, "inv_c", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_c",
+            "mdt_cap",
+            15 * USDC,
+            "inv_c",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::TotalCapExceeded)
     );
 
@@ -230,7 +318,15 @@ fn charge_enforces_exact_amount_cap_count_expiry_and_funds() {
     f.env.ledger().set_timestamp(T0);
     create_active_mandate(&f, low);
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_low", "mdt_low", 40 * USDC, "inv_low", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_low",
+            "mdt_low",
+            40 * USDC,
+            "inv_low",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::InsufficientFunds)
     );
 
@@ -241,9 +337,26 @@ fn charge_enforces_exact_amount_cap_count_expiry_and_funds() {
     one_time.exact_amount = Some(5 * USDC);
     one_time.max_charges = Some(1);
     create_active_mandate(&f, one_time);
-    try_charge(&f, &f.merchant, "chg_once", "mdt_once", 5 * USDC, "inv_once", SOURCE_CHECKOUT).unwrap();
+    try_charge(
+        &f,
+        &f.merchant,
+        "chg_once",
+        "mdt_once",
+        5 * USDC,
+        "inv_once",
+        SOURCE_CHECKOUT,
+    )
+    .unwrap();
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_once_2", "mdt_once", 5 * USDC, "inv_once_2", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_once_2",
+            "mdt_once",
+            5 * USDC,
+            "inv_once_2",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::MandateCompleted)
     );
 
@@ -254,7 +367,15 @@ fn charge_enforces_exact_amount_cap_count_expiry_and_funds() {
     create_active_mandate(&f, expired);
     f.env.ledger().set_timestamp(T0 + 3 * SECONDS_PER_DAY);
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_exp", "mdt_exp", 5 * USDC, "inv_exp", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_exp",
+            "mdt_exp",
+            5 * USDC,
+            "inv_exp",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::MandateExpired)
     );
 }
@@ -266,7 +387,15 @@ fn unauthorized_merchant_is_rejected() {
     create_active_mandate(&f, recurring_input(&f, "mdt_auth", "5555666677778888"));
     let outsider = Address::generate(&f.env);
     assert_eq!(
-        try_charge(&f, &outsider, "chg_out", "mdt_auth", 20 * USDC, "inv_out", SOURCE_CHECKOUT),
+        try_charge(
+            &f,
+            &outsider,
+            "chg_out",
+            "mdt_auth",
+            20 * USDC,
+            "inv_out",
+            SOURCE_CHECKOUT
+        ),
         Err(MandateError::Unauthorized)
     );
 }
@@ -282,21 +411,57 @@ fn renewal_and_price_increase_require_customer_approval() {
     input.max_amount = 30 * USDC;
     create_active_mandate(&f, input);
 
-    try_charge(&f, &f.merchant, "chg_first", "mdt_renew", 20 * USDC, "inv_first", SOURCE_RENEWAL).unwrap();
+    try_charge(
+        &f,
+        &f.merchant,
+        "chg_first",
+        "mdt_renew",
+        20 * USDC,
+        "inv_first",
+        SOURCE_RENEWAL,
+    )
+    .unwrap();
     f.env.ledger().set_timestamp(T0 + 32 * SECONDS_PER_DAY);
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_second", "mdt_renew", 20 * USDC, "inv_second", SOURCE_RENEWAL),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_second",
+            "mdt_renew",
+            20 * USDC,
+            "inv_second",
+            SOURCE_RENEWAL
+        ),
         Err(MandateError::RenewalApprovalRequired)
     );
 
-    f.client.approve_renewal(&f.customer, &s(&f.env, "mdt_renew"), &(25 * USDC));
-    try_charge(&f, &f.merchant, "chg_second", "mdt_renew", 25 * USDC, "inv_second", SOURCE_RENEWAL).unwrap();
+    f.client
+        .approve_renewal(&f.customer, &s(&f.env, "mdt_renew"), &(25 * USDC));
+    try_charge(
+        &f,
+        &f.merchant,
+        "chg_second",
+        "mdt_renew",
+        25 * USDC,
+        "inv_second",
+        SOURCE_RENEWAL,
+    )
+    .unwrap();
     assert_eq!(f.client.get_balance(&f.customer), 955 * USDC);
 
     f.env.ledger().set_timestamp(T0 + 64 * SECONDS_PER_DAY);
-    f.client.approve_renewal(&f.customer, &s(&f.env, "mdt_renew"), &(20 * USDC));
+    f.client
+        .approve_renewal(&f.customer, &s(&f.env, "mdt_renew"), &(20 * USDC));
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_price", "mdt_renew", 26 * USDC, "inv_price", SOURCE_RENEWAL),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_price",
+            "mdt_renew",
+            26 * USDC,
+            "inv_price",
+            SOURCE_RENEWAL
+        ),
         Err(MandateError::PriceIncreaseRequiresApproval)
     );
 }
@@ -342,11 +507,27 @@ fn agent_budget_limits_approval_and_revocation_are_enforced() {
     f.client.create_agent_budget(&f.customer, &agent_input);
 
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_agent_over", "mdt_agent_stack", 16 * USDC, "inv_over", SOURCE_AGENT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_agent_over",
+            "mdt_agent_stack",
+            16 * USDC,
+            "inv_over",
+            SOURCE_AGENT
+        ),
         Err(MandateError::AgentPerTransactionLimit)
     );
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_agent_approval", "mdt_agent_stack", 12 * USDC, "inv_approval", SOURCE_AGENT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_agent_approval",
+            "mdt_agent_stack",
+            12 * USDC,
+            "inv_approval",
+            SOURCE_AGENT
+        ),
         Err(MandateError::AgentApprovalRequired)
     );
 
@@ -356,13 +537,33 @@ fn agent_budget_limits_approval_and_revocation_are_enforced() {
         &s(&f.env, "inv_approval"),
         &(12 * USDC),
     );
-    try_charge(&f, &f.merchant, "chg_agent_approval", "mdt_agent_stack", 12 * USDC, "inv_approval", SOURCE_AGENT).unwrap();
+    try_charge(
+        &f,
+        &f.merchant,
+        "chg_agent_approval",
+        "mdt_agent_stack",
+        12 * USDC,
+        "inv_approval",
+        SOURCE_AGENT,
+    )
+    .unwrap();
     assert_eq!(f.client.get_balance(&f.customer), 488 * USDC);
-    assert_eq!(f.client.get_agent(&s(&f.env, "agt_kite")).unwrap().spent, 12 * USDC);
+    assert_eq!(
+        f.client.get_agent(&s(&f.env, "agt_kite")).unwrap().spent,
+        12 * USDC
+    );
 
     f.client.revoke_agent(&f.customer, &s(&f.env, "agt_kite"));
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_agent_revoked", "mdt_agent_stack", 5 * USDC, "inv_rev", SOURCE_AGENT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_agent_revoked",
+            "mdt_agent_stack",
+            5 * USDC,
+            "inv_rev",
+            SOURCE_AGENT
+        ),
         Err(MandateError::MandateRevoked)
     );
 }
@@ -395,14 +596,35 @@ fn settlement_claim_fees_and_invariant_hold() {
     quill_input.max_charges = Some(2);
     create_active_mandate(&f, quill_input);
 
-    try_charge(&f, &f.merchant, "chg_reel", "mdt_reel", 20 * USDC, "inv_reel", SOURCE_CHECKOUT).unwrap();
-    try_charge(&f, &merchant_two, "chg_quill", "mdt_quill", 10 * USDC, "inv_quill", SOURCE_CHECKOUT).unwrap();
+    try_charge(
+        &f,
+        &f.merchant,
+        "chg_reel",
+        "mdt_reel",
+        20 * USDC,
+        "inv_reel",
+        SOURCE_CHECKOUT,
+    )
+    .unwrap();
+    try_charge(
+        &f,
+        &merchant_two,
+        "chg_quill",
+        "mdt_quill",
+        10 * USDC,
+        "inv_quill",
+        SOURCE_CHECKOUT,
+    )
+    .unwrap();
 
     let reel_fee = (20 * USDC) * 250 / 10_000;
     let quill_fee = (10 * USDC) * 250 / 10_000;
     let fee = reel_fee + quill_fee;
     assert_eq!(f.client.platform_fees(), fee);
-    assert_eq!(f.client.get_merchant_balance(&s(&f.env, "reel")), 20 * USDC - reel_fee);
+    assert_eq!(
+        f.client.get_merchant_balance(&s(&f.env, "reel")),
+        20 * USDC - reel_fee
+    );
     assert!(f.client.invariant().balanced);
 
     f.client.claim(
@@ -419,15 +641,17 @@ fn settlement_claim_fees_and_invariant_hold() {
     assert!(f.client.get_charge(&s(&f.env, "chg_reel")).unwrap().settled);
     assert!(f.client.invariant().balanced);
 
-    let settlement = f.client.settle_batch(
-        &f.admin,
-        &s(&f.env, "stl_batch_1"),
-        &s(&f.env, "0001"),
-    );
+    let settlement = f
+        .client
+        .settle_batch(&f.admin, &s(&f.env, "stl_batch_1"), &s(&f.env, "0001"));
     assert_eq!(settlement.paid, 10 * USDC - quill_fee);
-    assert_eq!(TokenClient::new(&f.env, &f.token).balance(&payout_two), settlement.paid);
     assert_eq!(
-        f.client.try_settle_batch(&f.admin, &s(&f.env, "stl_batch_2"), &s(&f.env, "0002")),
+        TokenClient::new(&f.env, &f.token).balance(&payout_two),
+        settlement.paid
+    );
+    assert_eq!(
+        f.client
+            .try_settle_batch(&f.admin, &s(&f.env, "stl_batch_2"), &s(&f.env, "0002")),
         Err(Ok(MandateError::SettlementNothingDue))
     );
     assert!(f.client.invariant().balanced);
@@ -479,17 +703,45 @@ fn agent_allowlist_category_and_budget_failures_leave_balances_unchanged() {
         },
     );
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_1", "mdt_child", 10 * USDC, "inv_1", SOURCE_AGENT).unwrap().amount,
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_1",
+            "mdt_child",
+            10 * USDC,
+            "inv_1",
+            SOURCE_AGENT
+        )
+        .unwrap()
+        .amount,
         10 * USDC
     );
     f.env.ledger().set_timestamp(T0 + 1 * SECONDS_PER_DAY);
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_2", "mdt_child", 10 * USDC, "inv_2", SOURCE_AGENT).unwrap().amount,
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_2",
+            "mdt_child",
+            10 * USDC,
+            "inv_2",
+            SOURCE_AGENT
+        )
+        .unwrap()
+        .amount,
         10 * USDC
     );
     f.env.ledger().set_timestamp(T0 + 2 * SECONDS_PER_DAY);
     assert_eq!(
-        try_charge(&f, &f.merchant, "chg_3", "mdt_child", 10 * USDC, "inv_3", SOURCE_AGENT),
+        try_charge(
+            &f,
+            &f.merchant,
+            "chg_3",
+            "mdt_child",
+            10 * USDC,
+            "inv_3",
+            SOURCE_AGENT
+        ),
         Err(MandateError::AgentBudgetExceeded)
     );
     assert_eq!(f.client.get_balance(&f.customer), 480 * USDC);
@@ -521,7 +773,10 @@ fn release_test_rejects_15_01_and_allows_one_15_00_charge() {
     );
     assert_eq!(f.client.get_balance(&f.customer), 100 * USDC);
     assert_eq!(f.client.get_merchant_balance(&s(&f.env, "reel")), 0);
-    assert!(f.client.get_charge(&s(&f.env, "chg_release_over")).is_none());
+    assert!(f
+        .client
+        .get_charge(&s(&f.env, "chg_release_over"))
+        .is_none());
     assert!(f.client.invariant().balanced);
 
     let charge = try_charge(
@@ -649,8 +904,26 @@ fn claim_and_batch_race_never_pays_an_entitlement_twice() {
     quill.exact_amount = Some(10 * USDC);
     create_active_mandate(&f, quill);
 
-    try_charge(&f, &f.merchant, "chg_race_reel", "mdt_race_reel", 20 * USDC, "inv_race_reel", SOURCE_CHECKOUT).unwrap();
-    try_charge(&f, &merchant_two, "chg_race_quill", "mdt_race_quill", 10 * USDC, "inv_race_quill", SOURCE_CHECKOUT).unwrap();
+    try_charge(
+        &f,
+        &f.merchant,
+        "chg_race_reel",
+        "mdt_race_reel",
+        20 * USDC,
+        "inv_race_reel",
+        SOURCE_CHECKOUT,
+    )
+    .unwrap();
+    try_charge(
+        &f,
+        &merchant_two,
+        "chg_race_quill",
+        "mdt_race_quill",
+        10 * USDC,
+        "inv_race_quill",
+        SOURCE_CHECKOUT,
+    )
+    .unwrap();
 
     f.client.claim(
         &f.merchant,
@@ -658,7 +931,10 @@ fn claim_and_batch_race_never_pays_an_entitlement_twice() {
         &s(&f.env, "stl_claim_first"),
         &s(&f.env, "C-0001"),
     );
-    assert_eq!(TokenClient::new(&f.env, &f.token).balance(&f.payout), 20 * USDC);
+    assert_eq!(
+        TokenClient::new(&f.env, &f.token).balance(&f.payout),
+        20 * USDC
+    );
 
     let batch = f.client.settle_batch(
         &f.admin,
@@ -668,7 +944,10 @@ fn claim_and_batch_race_never_pays_an_entitlement_twice() {
     assert_eq!(batch.paid, 10 * USDC);
     assert_eq!(batch.merchant_ids.len(), 1);
     assert_eq!(batch.merchant_ids.get(0).unwrap(), s(&f.env, "quill"));
-    assert_eq!(TokenClient::new(&f.env, &f.token).balance(&payout_two), 10 * USDC);
+    assert_eq!(
+        TokenClient::new(&f.env, &f.token).balance(&payout_two),
+        10 * USDC
+    );
 
     assert_eq!(
         f.client.try_claim(
@@ -680,11 +959,8 @@ fn claim_and_batch_race_never_pays_an_entitlement_twice() {
         Err(Ok(MandateError::SettlementNothingDue))
     );
     assert_eq!(
-        f.client.try_settle_batch(
-            &f.admin,
-            &s(&f.env, "stl_batch_again"),
-            &s(&f.env, "0002"),
-        ),
+        f.client
+            .try_settle_batch(&f.admin, &s(&f.env, "stl_batch_again"), &s(&f.env, "0002"),),
         Err(Ok(MandateError::SettlementNothingDue))
     );
     assert!(f.client.invariant().balanced);
@@ -714,18 +990,40 @@ fn batch_payout_then_claim_is_rejected_as_nothing_due() {
     quill.exact_amount = Some(10 * USDC);
     create_active_mandate(&f, quill);
 
-    try_charge(&f, &f.merchant, "chg_batch_reel", "mdt_batch_reel", 20 * USDC, "inv_batch_reel", SOURCE_CHECKOUT).unwrap();
-    try_charge(&f, &merchant_two, "chg_batch_quill", "mdt_batch_quill", 10 * USDC, "inv_batch_quill", SOURCE_CHECKOUT).unwrap();
+    try_charge(
+        &f,
+        &f.merchant,
+        "chg_batch_reel",
+        "mdt_batch_reel",
+        20 * USDC,
+        "inv_batch_reel",
+        SOURCE_CHECKOUT,
+    )
+    .unwrap();
+    try_charge(
+        &f,
+        &merchant_two,
+        "chg_batch_quill",
+        "mdt_batch_quill",
+        10 * USDC,
+        "inv_batch_quill",
+        SOURCE_CHECKOUT,
+    )
+    .unwrap();
 
-    let batch = f.client.settle_batch(
-        &f.admin,
-        &s(&f.env, "stl_batch_both"),
-        &s(&f.env, "0001"),
-    );
+    let batch = f
+        .client
+        .settle_batch(&f.admin, &s(&f.env, "stl_batch_both"), &s(&f.env, "0001"));
     assert_eq!(batch.paid, 30 * USDC);
     assert_eq!(batch.payouts.len(), 2);
-    assert_eq!(TokenClient::new(&f.env, &f.token).balance(&f.payout), 20 * USDC);
-    assert_eq!(TokenClient::new(&f.env, &f.token).balance(&payout_two), 10 * USDC);
+    assert_eq!(
+        TokenClient::new(&f.env, &f.token).balance(&f.payout),
+        20 * USDC
+    );
+    assert_eq!(
+        TokenClient::new(&f.env, &f.token).balance(&payout_two),
+        10 * USDC
+    );
 
     assert_eq!(
         f.client.try_claim(

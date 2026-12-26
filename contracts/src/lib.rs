@@ -423,7 +423,11 @@ fn load_mandate(e: &Env, id: &String) -> Result<MandateRecord, MandateError> {
 
 fn save_mandate(e: &Env, mandate: &MandateRecord) {
     put_persistent(e, &DataKey::Mandate(mandate.id.clone()), mandate);
-    put_persistent(e, &DataKey::MandateByCode(mandate.code.clone()), &mandate.id);
+    put_persistent(
+        e,
+        &DataKey::MandateByCode(mandate.code.clone()),
+        &mandate.id,
+    );
 }
 
 fn load_agent(e: &Env, id: &String) -> Result<AgentRecord, MandateError> {
@@ -462,7 +466,11 @@ fn civil_from_days(days_since_epoch: i64) -> (i64, u32, u32) {
     let mp = (5 * doy + 2) / 153;
     let day = doy - (153 * mp + 2) / 5 + 1;
     let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    (if month <= 2 { year + 1 } else { year }, month as u32, day as u32)
+    (
+        if month <= 2 { year + 1 } else { year },
+        month as u32,
+        day as u32,
+    )
 }
 
 fn period_for_timestamp(timestamp: u64, interval_days: u32) -> u32 {
@@ -537,11 +545,7 @@ fn reserve_next_charge(next_charge_at: u64, now: u64, interval_days: u32) -> u64
     next
 }
 
-fn mark_charges_settled(
-    e: &Env,
-    merchant_ids: &Vec<String>,
-    batch_no: &String,
-) -> Vec<String> {
+fn mark_charges_settled(e: &Env, merchant_ids: &Vec<String>, batch_no: &String) -> Vec<String> {
     let charge_ids: Vec<String> = e
         .storage()
         .persistent()
@@ -566,11 +570,7 @@ fn mark_charges_settled(
 }
 
 fn save_settlement(e: &Env, settlement: &SettlementRecord) {
-    put_persistent(
-        e,
-        &DataKey::Settlement(settlement.id.clone()),
-        settlement,
-    );
+    put_persistent(e, &DataKey::Settlement(settlement.id.clone()), settlement);
     push_string(e, DataKey::SettlementIndex, settlement.id.clone());
 }
 
@@ -629,10 +629,8 @@ impl MandateContract {
         if !non_empty(&id) || !non_empty(&name) || !non_empty(&category) {
             return Err(MandateError::InvalidConfig);
         }
-        let existing: Option<MerchantRecord> = e
-            .storage()
-            .persistent()
-            .get(&DataKey::Merchant(id.clone()));
+        let existing: Option<MerchantRecord> =
+            e.storage().persistent().get(&DataKey::Merchant(id.clone()));
         if let Some(record) = existing {
             if record.caller != merchant {
                 return Err(MandateError::Unauthorized);
@@ -1030,10 +1028,7 @@ impl MandateContract {
     }
 
     pub fn get_mandate_by_code(e: Env, code: String) -> Option<MandateRecord> {
-        let id: Option<String> = e
-            .storage()
-            .persistent()
-            .get(&DataKey::MandateByCode(code));
+        let id: Option<String> = e.storage().persistent().get(&DataKey::MandateByCode(code));
         match id {
             Some(mandate_id) => e.storage().persistent().get(&DataKey::Mandate(mandate_id)),
             None => None,
@@ -1245,11 +1240,8 @@ impl MandateContract {
         if mandate.payment_type == TYPE_ONE_TIME {
             mandate.status = MANDATE_COMPLETED;
         } else if mandate.interval_days > 0 {
-            mandate.next_charge_at = reserve_next_charge(
-                mandate.next_charge_at,
-                now,
-                mandate.interval_days,
-            );
+            mandate.next_charge_at =
+                reserve_next_charge(mandate.next_charge_at, now, mandate.interval_days);
         }
         save_mandate(&e, &mandate);
 
@@ -1466,11 +1458,7 @@ impl MandateContract {
             amount,
             approved_at: e.ledger().timestamp(),
         };
-        put_persistent(
-            &e,
-            &DataKey::AgentApproval(agent_id, invoice_id),
-            &record,
-        );
+        put_persistent(&e, &DataKey::AgentApproval(agent_id, invoice_id), &record);
         Ok(())
     }
 
@@ -1563,11 +1551,7 @@ impl MandateContract {
                 continue;
             }
             let merchant = load_merchant(&e, &merchant_id)?;
-            token_client(&e).transfer(
-                &e.current_contract_address(),
-                &merchant.payout,
-                &balance,
-            );
+            token_client(&e).transfer(&e.current_contract_address(), &merchant.payout, &balance);
             put_persistent(&e, &DataKey::MerchantBalance(merchant_id.clone()), &0i128);
             add_instance_i128(&e, DataKey::TotalMerchantEntitlements, -balance);
             payouts.push_back(PayoutRecord {
@@ -1634,11 +1618,7 @@ impl MandateContract {
         if balance <= 0 {
             return Err(MandateError::SettlementNothingDue);
         }
-        token_client(&e).transfer(
-            &e.current_contract_address(),
-            &merchant.payout,
-            &balance,
-        );
+        token_client(&e).transfer(&e.current_contract_address(), &merchant.payout, &balance);
         put_persistent(&e, &DataKey::MerchantBalance(merchant_id.clone()), &0i128);
         add_instance_i128(&e, DataKey::TotalMerchantEntitlements, -balance);
         let mut merchant_ids = Vec::new(&e);
