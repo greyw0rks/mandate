@@ -455,6 +455,8 @@ const seedSettlements: Settlement[] = [
   },
 ];
 
+export const DEMO_STARTING_BALANCE = 1250;
+
 export function createSeedState(): LedgerState {
   return {
     version: 1,
@@ -472,7 +474,7 @@ export function createSeedState(): LedgerState {
       payouts: settlement.payouts.map((payout) => ({ ...payout })),
     })),
     vault: {
-      available: 1250,
+      available: DEMO_STARTING_BALANCE,
       pending: 10,
       lifetime: 2450,
       lowBalanceThreshold: 150,

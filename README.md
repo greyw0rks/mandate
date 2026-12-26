@@ -347,7 +347,9 @@ Verified results:
 | `node docs/evidence/demo-mode-audit.mjs` | 7/7 pass | `docs/evidence/demo-mode-audit.log` |
 | Clean checkout of `45b2e55`: `npm ci`, typecheck, tests, build, demo audit | all pass | `docs/evidence/clean-checkout-45b2e55.log` |
 
-Current production release (`d552d44`, 2026-12-26): `npm run typecheck` exit 0, `npm test` 32/32 pass with 0 skipped, `npm run build` exit 0, `npx convex dev --once` succeeded, and `npx convex deploy` shipped production deployment `merry-stoat-904`. Render clean deploy `dep-dcnr39f40ujc7380bb70` is live at https://mandate-f5uq.onrender.com on Stellar testnet; production smoke verified the managed-key lifecycle, durable webhook queue with 6 migrated deliveries, 15-minute settlement automation with a recorded idle run, and a balanced chain invariant. See `docs/evidence/prod-product-limits-smoke.log`.
+Walkthrough release (`a55d5be`, 2026-12-26). The [hosted tour](https://mandate-f5uq.onrender.com/app?tour=1) was verified through all four steps using the demo account. The checkout and settlement pages returned HTTP 200. The Stellar testnet snapshot reported 80 tokens against 80 in liabilities at ledger 6,457,476. This check did not connect Freighter or submit a transaction.
+
+Previous release (`d552d44`, 2026-12-26): `npm run typecheck` exit 0, `npm test` 32/32 pass with 0 skipped, `npm run build` exit 0, `npx convex dev --once` succeeded, and `npx convex deploy` shipped production deployment `merry-stoat-904`. Render clean deploy `dep-dcnr39f40ujc7380bb70` is live at https://mandate-f5uq.onrender.com on Stellar testnet; production smoke verified the managed-key lifecycle, durable webhook queue with 6 migrated deliveries, 15-minute settlement automation with a recorded idle run, and a balanced chain invariant. See `docs/evidence/prod-product-limits-smoke.log`.
 
 The UI/demo audit scripts need Playwright available (`PLAYWRIGHT_PATH=/path/to/playwright/index.mjs`); the demo-mode audit expects a demo server on `:3100` (`MANDATE_CHAIN_MODE=demo npm run start -- -p 3100`). With the server running in live mode, quick smoke checks are:
 

@@ -26,7 +26,8 @@ import {
   writeOnboardingRecord,
   type AccountChoice,
 } from "@/lib/onboarding";
-import { shortAddress } from "@/lib/format";
+import { DEMO_STARTING_BALANCE } from "@/lib/data";
+import { shortAddress, usd } from "@/lib/format";
 import { useMandate } from "@/lib/store";
 import { useWallet } from "@/lib/wallet";
 
@@ -441,7 +442,7 @@ export function OnboardingHost() {
                       )}
                     </button>
                     <span className="onboarding-choice-footnote">
-                      100 USDC seeded balance
+                      {usd(DEMO_STARTING_BALANCE, 0)} starting balance
                     </span>
                   </div>
                 </div>
