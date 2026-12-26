@@ -12,6 +12,7 @@
   "include": [
     "tests/**/*.ts",
     "lib/api-auth.ts",
+    "lib/format.ts",
     "lib/stellar/amounts.ts",
     "lib/stellar/rate-limit.ts",
     "lib/stellar/contract-errors.ts",
