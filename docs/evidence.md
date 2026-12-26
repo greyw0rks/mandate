@@ -1,4 +1,6 @@
-# Definition-of-Done evidence — MANDATE
+# Historical Definition-of-Done evidence — MANDATE
+
+> Archived results for the revisions below. They exclude later onboarding and checkout changes. See [current checks and open items](judging.md).
 
 Use this register with the official event rules record in `docs/event.md` (SCP-02).
 Statuses: **PASS**, **FAIL**, **BLOCKED**, **UNTESTED**, **N/A** (with reason). Evidence
@@ -10,7 +12,7 @@ files live in `docs/evidence/`.
 | Event | Stellar Hacks: Full Orbit — The 2026 Year in Review Hackathon ([details](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail), [rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)); captured in `docs/event.md` |
 | Track | None required — open theme and technology; optional BUIDL category to be confirmed by the owner at submission (`docs/event.md`) |
 | Scope version | v1.0.0 hackathon scope, 2026-12-26 |
-| Release commit | `d552d44622f32d63049b20f19933bff231cd62ef` (current product release; historical audit release `45b2e55fa7528032cb4522786e850b1625321db1`) |
+| Release commit | `d552d44622f32d63049b20f19933bff231cd62ef` (previous product release; historical audit release `45b2e55fa7528032cb4522786e850b1625321db1`) |
 | Deployment | Render `srv-dcmopst6e07s73dg9i00` — https://mandate-f5uq.onrender.com — runtime verified on clean redeploy `dep-dcnr39f40ujc7380bb70` (live 2026-12-26T12:24:17Z at `d552d44`); Convex production `merry-stoat-904`; later docs-only commits redeploy the identical runtime |
 | Working tree | Clean at `d552d44` during production verification; sanitized smoke evidence is in `docs/evidence/prod-product-limits-smoke.log`. |
 | Environment | Stellar testnet, testnet USDC SAC; no mainnet |

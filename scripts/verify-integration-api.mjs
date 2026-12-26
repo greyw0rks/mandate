@@ -5,6 +5,17 @@ import { resolve } from "node:path";
 
 const BASE = process.env.MANDATE_BASE_URL || "http://localhost:3000";
 
+// A hosted server cannot deliver to a listener on the developer's loopback.
+const callback = process.env.MANDATE_TEST_HOOK_URL;
+const portOverride = Number(process.env.MANDATE_TEST_HOOK_PORT ?? 0);
+if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(BASE).hostname) && !callback) {
+  throw new Error("Hosted verification requires MANDATE_TEST_HOOK_URL and MANDATE_TEST_HOOK_PORT. See docs/judging.md.");
+}
+if (callback && (new URL(callback).protocol !== "https:" || !Number.isInteger(portOverride) ||
+    portOverride < 1 || portOverride > 65535)) {
+  throw new Error("Forward a dedicated HTTPS callback to a valid local test port.");
+}
+
 function loadKey() {
   if (process.env.MANDATE_API_KEY) return process.env.MANDATE_API_KEY;
   try {
@@ -388,9 +399,9 @@ server = createServer((req, res) => {
     receiveResolve();
   });
 });
-await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+await new Promise((resolve) => server.listen(portOverride, "127.0.0.1", resolve));
 const { port } = server.address();
-const hookUrl = `http://127.0.0.1:${port}/hook`;
+const hookUrl = callback || `http://127.0.0.1:${port}/hook`;
 
 const created = await api("/api/v1/webhooks", {
   method: "POST",
@@ -421,7 +432,7 @@ if (endpointId) {
     method: "POST",
     headers: { Authorization: `Bearer ${key}` },
   });
-  await Promise.race([received, new Promise((resolve) => setTimeout(resolve, 5000))]);
+  await Promise.race([received, new Promise((resolve) => setTimeout(resolve, 20000))]);
   const secret = created.body?.secret;
   const timestampHeader = receivedHeaders?.["x-mandate-timestamp"];
   const signatureHeader = receivedHeaders?.["x-mandate-signature"];

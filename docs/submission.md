@@ -19,9 +19,7 @@ build agent has **not** submitted the entry; the owner is submitting directly
 **Tagline:** Programmable payment authorizations for recurring charges, one-off
 payments and delegated AI-agent spending on Stellar.
 
-**One-line pitch:** Your money. Your rules. — a Soroban-enforced payment network
-where people and AI agents grant bounded, revocable spending permissions that
-merchants cannot exceed.
+**One-line pitch:** Can a merchant collect 15 USDC without permission to take 40? Mandate lets a payer approve recurring charges with limits enforced by Stellar Soroban.
 
 **Repository:** https://github.com/greyw0rks/mandate (public, MIT)
 
@@ -38,12 +36,14 @@ free instance may take a few seconds to wake)
 - WASM hash: `4718b51f8af8e76dee21d6661a1db0a3083642f0c57381f5383b726bfa54fbc3`
 - Testnet USDC SAC: `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`
 
-**Example transactions (shared deployment contract):**
+**Verification transactions** (first three on the shared contract, fourth on a separate deployment)
 
 - ReelRank 15.00 USDC charge: `646ea47f5a691d4c7067db71f6bfc9a13e7d4213181be97867577ed7a0eb00af`
 - Agent (Nova → Stack) 5.00 USDC charge: `1d380d41e8b70d6c115cf370b5edb7a3935ed0f87a806b488a0b1426c1b82199`
 - Batch settlement payout: `2557878504cc3e81673f2cbc9178b0a888665e50c663e0ba3021691a36f30c1c`
 - Fresh isolated-contract verification deploy tx: `5611f57c182ebb265312a3f670f31a59d4d43fc5e1e11ccca7ded189f7e3064b`
+
+**Judge path:** [Open ReelRank](https://mandate-f5uq.onrender.com/checkout/reel), check for live testnet mode and follow the README. [Read-only receipts](https://github.com/greyw0rks/mandate/blob/main/docs/judging.md#read-only-proof) are available if shared funds run low. Browser simulation has no on-chain effects.
 
 **Short description:**
 
@@ -52,16 +52,17 @@ creates a reusable payment code that defines who may charge them, the maximum
 amount, billing interval, expiry and funding source. A merchant presents the code
 at checkout and the customer approves the billing relationship before money can
 move. Soroban enforces the limits atomically: a 15.00 USDC authorization accepts
-15.00, rejects a 40.00 charge, and rejects a second charge in the same billing
-period, leaving balances unchanged. The same model gives AI agents bounded,
+15.00, rejects a 40.00 charge, and rejects a second charge in the same
+UTC calendar month, leaving balances unchanged on both rejections. The same model gives AI agents bounded,
 revocable budgets, and gives merchants consolidated settlement payouts.
 
 **Full description:**
 
-Recurring payments normally work by handing a merchant a card or a billing
-agreement that can charge up to the balance available, not up to what the
-customer actually approved. MANDATE makes the approved amount enforceable on
-chain.
+A subscription merchant accepting USDC can request a transfer each month.
+MANDATE lets the customer authorize a recurring amount once, with a limit
+that Soroban checks every time the merchant collects. Calendar periods reset
+at UTC month or year boundaries. The shared testnet signer executes the
+transactions. Connecting a wallet links an identity only.
 
 - **Consumers** create a 16-digit payment code with a per-charge cap, billing
   period and expiry, then explicitly approve the billing relationship. They can

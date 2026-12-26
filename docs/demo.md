@@ -96,24 +96,9 @@ In live mode the checkout lists codes from the contract snapshot instead
 
 ## Two-minute verification (live deployment)
 
-1. Open `https://mandate-f5uq.onrender.com/checkout/reel` (first load may take a few seconds
-   while the free instance, Stellar RPC and Convex wake up).
-2. Click **Generate a pending code** (or create one at `/app` → **Create a payment code**).
-   The server submits a real `create_mandate` transaction and shows the 16-digit code.
-3. Press **Continue**, then approve the activation request. You are now on the customer-approved
-   billing relationship screen for 15.00 USDC.
-4. Submit the 15.00 USDC charge. Expect **Confirmed** with a real testnet transaction hash;
-   the vault drops by 15.00 and ReelRank's merchant balance rises by 15.00
-   (`/app/vault`, `/app/activity`, `/merchant`).
-5. Open `/merchant` → ReelRank, enter the same code, and submit 40.00 USDC (or click
-   **Attempt 40.00 USDC**). Expect `DECLINED — over_limit`; vault and merchant balances stay
-   unchanged.
-6. Submit a second 15.00 USDC charge for the same billing period. Expect
-   `declined · billing_period_already_paid` (#18).
-7. Optional: `/settlement` shows the outstanding entitlement and lets the operator batch
-   settle it into one payout transaction; `/agents` shows the delegated-budget console.
-8. Recovery: if RPC is slow ("preflight queue full"), retry; the UI shows a sync gate with
-   **Retry live sync** instead of seed data.
+Use the [current checkout instructions](../README.md#verify-it-in-two-minutes).
+The film is an earlier recording. Current billing limits reset at UTC calendar boundaries.
+Check the mode badge before starting. Only live testnet confirmations have Stellar receipts.
 
 ## Reset and fallback
 

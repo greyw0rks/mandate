@@ -4,7 +4,7 @@ Programmable payment authorizations for recurring charges, one-off payments and 
 
 **Live app:** [mandate-f5uq.onrender.com](https://mandate-f5uq.onrender.com) · **Repository:** [github.com/greyw0rks/mandate](https://github.com/greyw0rks/mandate) · **Demo video:** [youtu.be/j1jv9qqgAuA](https://youtu.be/j1jv9qqgAuA) · **Event:** [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) ([rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)) · **Network:** Stellar testnet by default; mainnet is gated behind explicit opt-in variables and is not used by the live deployment
 
-> **Hackathon status — ready for owner submission.** The Definition-of-Done register records **33 PASS, 0 FAIL, 3 BLOCKED, 3 UNTESTED** out of 39 checks. Official event rules are captured in [docs/event.md](docs/event.md) (the demo video is optional and MIT is permitted), and copy-ready BUIDL fields are in [docs/submission.md](docs/submission.md). The remaining blockers are the owner's DoraHacks submission (`ENT-05`, `SUB-01`, `SUB-02`); the untested checks need a person outside the build to run the independent judge test (`JUD-01`–`JUD-03`). See [docs/evidence.md](docs/evidence.md) for every check, command and transaction hash.
+> **Stellar testnet demonstration.** [Verify a payment](#verify-it-in-two-minutes) · [Judge guide and receipts](docs/judging.md) · [Historical test results](docs/evidence.md). The hosted testnet uses shared accounts and a server signer. The optional browser simulation runs locally. Independent customer validation and submission confirmation remain open.
 
 MANDATE separates a reusable payment code from the authority to charge. A customer defines who may charge them, the maximum amount, billing interval, expiry and funding source; the merchant presents the code at checkout; and the customer explicitly approves the billing relationship before any money can move. After activation, the customer can pause, resume, edit or revoke the authorization at any time.
 
@@ -17,7 +17,7 @@ Supporting documents: [architecture](docs/architecture.md) · [decisions and tra
 
 ## Why build this?
 
-Recurring payments normally work by handing a merchant a card or a billing agreement that can charge up to the balance available, not up to what the customer actually approved. A customer who authorizes $15/month has no portable, enforceable way to make a $40 charge fail while preserving the $15 relationship.
+Can a subscription merchant collect 15 USDC without permission to take 40? A merchant can ask for a new transfer each month or arrange recurring billing. MANDATE lets the payer authorize the merchant once with a per-charge limit, a UTC calendar period and an expiry. Soroban checks the terms again at collection. Multiple merchants can then receive a consolidated payout.
 
 MANDATE's observable outcome is narrow and testable: a customer creates a 15.00 USDC authorization, a merchant charges 15.00 successfully, and a later 40.00 charge — or a second charge in the same billing period — is rejected by the Soroban contract with the vault and merchant balances unchanged.
 
@@ -27,26 +27,23 @@ This is a hackathon prototype built from the supplied brief and demo script. **W
 
 ## Verify it in two minutes
 
-No account, wallet extension or API key is required. On your first visit to `/app`, a guided walkthrough lets you connect Freighter on Stellar testnet or continue with the seeded demo account. Use the live testnet deployment at `https://mandate-f5uq.onrender.com` (the free instance may take a few seconds to wake):
+**Verify on Stellar testnet.** Open [ReelRank checkout](https://mandate-f5uq.onrender.com/checkout/reel). Wait for sync and confirm **Stellar testnet · Live**. If you previously chose the demo, select **Switch to live testnet**. ReelRank is a demonstration merchant. The deployment signs for shared testnet accounts. No personal wallet, API key or real funds are required.
 
-1. Open [`/checkout/reel`](https://mandate-f5uq.onrender.com/checkout/reel). ReelRank is a **demonstration merchant**; no real funds move.
-2. Click **Generate a pending code** (or create one at `/app` → **Create a payment code**). The server submits a real `create_mandate` transaction and shows a 16-digit payment code.
-3. Press **Continue**, then approve the activation request. This establishes the customer-approved billing relationship for 15.00 USDC.
-4. Submit the 15.00 USDC charge. Expect **Confirmed** with a real testnet transaction hash; the vault drops by 15.00 and ReelRank's merchant balance rises by 15.00 (`/app/vault`, `/app/activity`, `/merchant`).
-5. Open `/merchant` → ReelRank, enter the same code, and submit 40.00 USDC (or click **Attempt 40.00 USDC**). Expect `DECLINED — over_limit` with vault and merchant balances unchanged.
-6. Submit a second 15.00 USDC charge for the same billing period. Expect `declined · billing_period_already_paid` (#18).
-7. Optional: `/settlement` shows outstanding entitlements and consolidates them into one batch payout transaction; `/agents` shows delegated-budget spending and rejections.
+1. Select **Generate a pending code**, then **Continue**. Review the 15 USDC permission and approve the billing relationship.
+2. Select **Submit charge** once. Open **View on Stellar** to check the receipt. The customer balance drops by 15 USDC and the merchant earns 15 before settlement.
+3. Select **Attempt 40.00 USDC**. Expect an over-limit rejection. Then select **Charge 15.00 USDC again**. A new invoice in the same UTC calendar month should be refused. Neither rejection adds a debit. Contract simulation may reject a request before broadcast.
+4. Compare [Activity](https://mandate-f5uq.onrender.com/app/activity) and [Settlement Explorer](https://mandate-f5uq.onrender.com/settlement). Shared state can change as others test or settlement runs. If confirmation is interrupted, check payment status in the same tab and retry only the original invoice.
 
-Billing periods in the film and demo are **accelerated** so a rejection can be shown in one take. Contract rejection is enforced on-chain, not only in the UI. If Stellar RPC is slow, the UI shows a sync gate with **Retry live sync** instead of substituting seed data.
+**Try a browser simulation.** Open the [walkthrough](https://mandate-f5uq.onrender.com/app?tour=1), choose the demo account and try the same controls. This changes local browser data only. Simulation references are not transaction hashes. If the shared vault is low or RPC is unavailable, use the [published charge and payout records](docs/judging.md#read-only-proof).
 
 ## Quick start
 
-**How to run (one command):** with Node.js 22+, `npm install && npm run dev` starts the demo in browser-fallback mode at `http://localhost:3000` with no secrets. For live Stellar testnet mode, follow [Live testnet setup](#live-testnet-setup) or use the hosted app above.
+**How to run (one command):** with Node.js 22+, `npm ci && npm run dev` starts the demo in browser-fallback mode at `http://localhost:3000` with no secrets. For live Stellar testnet mode, follow [Live testnet setup](#live-testnet-setup) or use the hosted app above.
 
 Requires Node.js 22+ (built with Next.js 16.5.1), and the Stellar CLI (`stellar 30.0.1`) for live testnet deployment.
 
 ```bash
-npm install
+npm ci
 npm run dev        # http://localhost:3000
 npm run typecheck
 npm run build
@@ -169,12 +166,12 @@ In live mode, `contracts/src/lib.rs` enforces the rules atomically on Soroban; `
 
 - Mandate must exist, be bound to the requesting merchant and not be `pending_activation`, `paused`, `revoked`, `expired` or `completed`.
 - Requested amount must be positive and within the mandate's per-charge maximum, lifetime cap (`totalCap`) and `maxCharges` count. When `exactAmount` is set, the charge must match it exactly.
-- Duplicate invoices are blocked merchant-wide, and recurring mandates collect at most once per billing period.
+- Invoices are unique per merchant. Live retries with identical terms return the existing receipt. A different purchase needs a fresh invoice. Recurring permissions collect at most once per UTC calendar month or year. API intervalDays values 30 and 365 select these calendar periods. They do not guarantee elapsed days between charges. Use 0 for nonrecurring payments. The displayed next charge date is a scheduling estimate.
 - When `allowPriceIncrease` is `false`, a charge above the last approved amount requires fresh customer approval.
 - Renewals require customer approval when `requireRenewalApproval` is set or `autoRenew` is off; the next charge date advances after each confirmed recurring charge.
 - The vault must have sufficient available balance.
 - Delegated agent charges additionally require an active, unexpired agent; a merchant and category on the allowlist; remaining monthly budget; the per-transaction limit; the child mandate cap; and owner approval above the approval threshold.
-- Every declined attempt is recorded with its precise reason and leaves vault and merchant balances unchanged.
+- Contract declines do not debit the vault. Interrupted requests remain unconfirmed until reconciled.
 
 Agent requests above the approval threshold are queued as **Pending approvals** in `/agents`, where the owner can approve or decline them. Hard limits (allowlist, category, budget, per-transaction cap) cannot be overridden by approval.
 
@@ -331,7 +328,7 @@ STELLAR_CLI_VERSION=30.0.1 cargo test --manifest-path contracts/Cargo.toml
 npm run build
 ```
 
-Verified results:
+The [current release checks](docs/judging.md) cover checkout and onboarding. The following results are historical baselines from earlier revisions.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
@@ -340,7 +337,7 @@ Verified results:
 | `cargo test --manifest-path contracts/Cargo.toml` | 14/14 pass | `docs/evidence/commands-2026-12-26.log` |
 | `npm run build` | exit 0 (Next.js 16.5.1) | `docs/evidence/build-2026-12-26.log` |
 | `node scripts/verify-integration-api.mjs` (local live) | 30/30 pass | `docs/evidence/integration-api-local-final.log` |
-| `MANDATE_BASE_URL=https://mandate-f5uq.onrender.com node scripts/verify-integration-api.mjs` | 28/30 — the two failures use a `127.0.0.1` webhook receiver unreachable from Render; a public receiver separately verified delivery and valid HMAC | `docs/evidence/integration-api-prod-final.log`, `docs/evidence/prod-webhook-check-final.log` |
+| Hosted integration suite (see [callback setup](docs/judging.md#integration-callback)) | 28/30 — the two failures use a `127.0.0.1` webhook receiver unreachable from Render; a public receiver separately verified delivery and valid HMAC | `docs/evidence/integration-api-prod-final.log`, `docs/evidence/prod-webhook-check-final.log` |
 | `node scripts/verify-mandate.mjs` (fresh isolated testnet contract) | 20/20 pass | `docs/evidence/verify-mandate-fresh-testnet.log` |
 | `node docs/evidence/ui-audit.mjs` (production, 11 routes × 360/768/1440) | 33/33 clean, 0 errors | `docs/evidence/ui-audit-prod-final.log` |
 | `node docs/evidence/ui-audit.mjs` (UTC server + Africa/Lagos browser) | 33/33 clean | `docs/evidence/ui-audit-local-utc.log` |

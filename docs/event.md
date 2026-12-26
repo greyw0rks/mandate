@@ -127,9 +127,7 @@ video is optional."
 
 ## Unresolved questions
 
-- The logged-in DoraHacks BUIDL form fields (project name, tagline, description
-  limits, categories/tags, team fields, video field) cannot be inspected without
-  the owner's session. The rules require the repo, Stellar evidence and run
+- The signed-in draft displayed name, tagline, tags, links, team details and a description on Dec 26. Verify the final required fields before submission. The rules require the repo, Stellar evidence and run
   instructions/live link; the video is optional.
 - DoraHacks displays the deadline as `2026/12/29 20:00` and the page's structured
   data gives `2026-12-29T20:00:00Z`. The rules make the DoraHacks countdown the
