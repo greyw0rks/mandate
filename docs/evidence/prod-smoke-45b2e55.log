@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-26T10:51:32.850Z",
+  "checks": {
+    "chainStatus": {
+      "status": 200,
+      "mode": "live",
+      "contractId": "CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ"
+    },
+    "mandatesUnauthStatus": 401,
+    "me": {
+      "status": 200,
+      "merchantId": "reel",
+      "scopes": 8
+    },
+    "mandatesAuth": {
+      "status": 200,
+      "count": 5
+    },
+    "activityPage": {
+      "status": 200,
+      "utcTimestamps": 5
+    }
+  }
+}

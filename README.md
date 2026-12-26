@@ -2,6 +2,10 @@
 
 Programmable payment authorizations for recurring charges, one-off payments and delegated AI-agent spending.
 
+**Live app:** [mandate-f5uq.onrender.com](https://mandate-f5uq.onrender.com) · **Repository:** [github.com/greyw0rks/mandate](https://github.com/greyw0rks/mandate) · **Release code:** `45b2e55` (later commits change docs and metadata only) · **Network:** Stellar testnet only
+
+> **Hackathon status — release candidate ready for submission.** The Definition-of-Done register records **31 PASS, 0 FAIL, 5 BLOCKED, 3 UNTESTED** out of 39 checks. The blockers are the unavailable official event rules / submission portal; the untested checks need a person outside the build to run the independent judge test. See [docs/evidence.md](docs/evidence.md) for every check, command and transaction hash.
+
 MANDATE separates a reusable payment code from the authority to charge. A customer defines who may charge them, the maximum amount, billing interval, expiry and funding source; the merchant presents the code at checkout; and the customer explicitly approves the billing relationship before any money can move. After activation, the customer can pause, resume, edit or revoke the authorization at any time.
 
 This repository ships two runtime modes:
@@ -9,7 +13,29 @@ This repository ships two runtime modes:
 - **Live Stellar testnet mode** (`MANDATE_CHAIN_MODE=live`) — the Next.js API routes simulate, sign and submit Soroban contract transactions through Stellar RPC. The browser hydrates its state from `/api/v1/chain/snapshot` and never receives secret keys.
 - **Browser demo fallback** — when live mode is not configured (the server reports demo mode), the same product flows run against a `localStorage` ledger seeded with example merchants (ReelRank, Quill, Stack). If live mode is configured but Stellar RPC cannot be reached, the UI holds on a sync gate with a retry instead of silently showing demo data.
 
-See [Stellar / Soroban integration](#stellar--soroban-integration) for deployment and boundary details.
+Supporting documents: [architecture](docs/architecture.md) · [decisions and trade-offs](docs/decisions.md) · [demo script and reset](docs/demo.md) · [evidence register](docs/evidence.md).
+
+## Why build this?
+
+Recurring payments normally work by handing a merchant a card or a billing agreement that can charge up to the balance available, not up to what the customer actually approved. A customer who authorizes $15/month has no portable, enforceable way to make a $40 charge fail while preserving the $15 relationship.
+
+MANDATE's observable outcome is narrow and testable: a customer creates a 15.00 USDC authorization, a merchant charges 15.00 successfully, and a later 40.00 charge — or a second charge in the same billing period — is rejected by the Soroban contract with the vault and merchant balances unchanged.
+
+This is a hackathon prototype built from the supplied brief and demo script. **We have not run an external user study yet**; the problem framing above is the product hypothesis, not field evidence. The Definition-of-Done register records the missing independent tester as `JUD-01`–`JUD-03`.
+
+## Verify it in two minutes
+
+No account, wallet extension or API key is needed. Use the live testnet deployment at `https://mandate-f5uq.onrender.com` (the free instance may take a few seconds to wake):
+
+1. Open [`/checkout/reel`](https://mandate-f5uq.onrender.com/checkout/reel). ReelRank is a **demonstration merchant**; no real funds move.
+2. Click **Generate a pending code** (or create one at `/app` → **Create a payment code**). The server submits a real `create_mandate` transaction and shows a 16-digit payment code.
+3. Press **Continue**, then approve the activation request. This establishes the customer-approved billing relationship for 15.00 USDC.
+4. Submit the 15.00 USDC charge. Expect **Confirmed** with a real testnet transaction hash; the vault drops by 15.00 and ReelRank's merchant balance rises by 15.00 (`/app/vault`, `/app/activity`, `/merchant`).
+5. Open `/merchant` → ReelRank, enter the same code, and submit 40.00 USDC (or click **Attempt 40.00 USDC**). Expect `DECLINED — over_limit` with vault and merchant balances unchanged.
+6. Submit a second 15.00 USDC charge for the same billing period. Expect `declined · billing_period_already_paid` (#18).
+7. Optional: `/settlement` shows outstanding entitlements and consolidates them into one batch payout transaction; `/agents` shows delegated-budget spending and rejections.
+
+Billing periods in the film and demo are **accelerated** so a rejection can be shown in one take. Contract rejection is enforced on-chain, not only in the UI. If Stellar RPC is slow, the UI shows a sync gate with **Retry live sync** instead of substituting seed data.
 
 ## Quick start
 
@@ -76,11 +102,11 @@ The Render service runs in live testnet mode against the production Convex deplo
 
 ### Persistent live journal (Convex)
 
-The Soroban contract holds balances, mandates, charges, agents and settlements. Supplemental live state — transaction-hash mappings, vault history, declined charges, agent activity, pending approvals, webhook endpoints and delivery attempts — is stored in a single Convex document (`journal`, singleton `live`) defined in `convex/journal.ts`.
+The Soroban contract holds balances, mandates, charges, agents and settlements. Supplemental live state — transaction-hash mappings, vault history, declined charges, agent activity, pending approvals, webhook endpoints and delivery attempts — is stored in a single Convex document (`journal`, singleton `live`) defined in `convex/journal.ts`. **Convex is the primary journal in production**; the local file fallback is for offline development only.
 
 - `npx convex dev` creates or uses a dev deployment and writes `CONVEX_URL` / `NEXT_PUBLIC_CONVEX_URL` to `.env.local`.
 - `npx convex deploy` pushes the functions to the production deployment.
-- Without a Convex URL the server falls back to `.mandate-live-state.json` (or `MANDATE_JOURNAL_FILE`), so offline development and unit-level flows keep working.
+- Without a Convex URL the server falls back to `.mandate-live-state.json` (or `MANDATE_JOURNAL_FILE`). That file uses read-modify-write updates and is suitable for a single server process only, not concurrent or multi-instance production use.
 - `node scripts/migrate-journal-to-convex.mjs` copies an existing local journal file into the configured Convex deployment.
 
 ## Demo codes
@@ -89,7 +115,7 @@ In browser fallback mode, seeded payment codes are listed on each merchant check
 
 | Merchant | Authorization | Status | Demo code |
 | --- | --- | --- | --- |
-| ReelRank | Fixed, 20 USDC monthly | Active | `8392 7192 4821 9302` |
+| ReelRank | Fixed, 15 USDC monthly | Active | `8392 7192 4821 9302` |
 | Quill | Fixed, 10 USDC monthly | Active | `4451 8930 2274 1098` |
 | Stack | Fixed, 5 USDC monthly | Active | `7024 1193 6650 3381` |
 | Quill | Annual, 120 USDC yearly | Paused | `9130 5548 2071 6630` |
@@ -157,6 +183,8 @@ All chain routes live under `/api/v1` and are dynamic:
 | Agents | `GET, POST /agents`, `GET /agents/:id/budget`, `POST /agents/:id/purchase`, `/approve`, `/decline`, `/revoke` |
 | Webhooks | `GET, POST /webhooks`, `DELETE /webhooks/:id`, `POST /webhooks/:id/test`, `GET /webhooks/deliveries` |
 | Vault | `GET, POST /vault` |
+
+The bundled `/docs` route documents the contract function surface, lifecycle and charge execution path shown in the product.
 
 ## Merchant integration API
 
@@ -231,31 +259,59 @@ curl -s http://localhost:3000/api/v1/webhooks \
 
 Events: `mandate.created`, `mandate.activation_requested`, `mandate.activated`, `mandate.updated`, `mandate.paused`, `mandate.resumed`, `mandate.revoked`, `charge.confirmed`, `charge.declined`, `settlement.completed`, `agent.budget_exceeded`, plus `webhook.test` for `POST /api/v1/webhooks/:id/test`.
 
+An endpoint must subscribe to at least one of the real events listed above (or omit `events` to receive all of them). `webhook.test` is sent only when you call the test endpoint and cannot be the only event filter.
+
 Every delivery carries `X-Mandate-Event`, `X-Mandate-Event-Id`, `X-Mandate-Timestamp` and `X-Mandate-Signature: t=<unix>,v1=<hex>`. The signature is HMAC-SHA256 over `${timestamp}.${rawBody}` using the endpoint secret. Verify over the raw body, reject timestamps outside your tolerance window, and deduplicate by event ID. Deliveries retry once on 5xx or timeout and are recorded in `/api/v1/webhooks/deliveries` and the Convex-backed journal.
 
 ## Stellar / Soroban integration
 
 The live path is a real Stellar testnet integration:
 
+| Sponsor surface | Implementation | Deployment / evidence |
+| --- | --- | --- |
+| Soroban smart contract | `contracts/src/lib.rs` — vault accounting, merchant registry, mandates, agents, settlements, fees and `invariant()` | `CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ` ([Stellar Lab](https://lab.stellar.org/r/testnet/contract/CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ)); WASM hash `4718b51f8af8e76dee21d6661a1db0a3083642f0c57381f5383b726bfa54fbc3` |
+| Stellar SDK transaction path | `lib/stellar/client.ts`, `lib/stellar/service.ts`, `lib/stellar/scval.ts`, `lib/stellar/mapper.ts` | Builds, simulates, signs and submits Soroban invocations through `https://soroban-testnet.stellar.org`; real transaction hashes are listed in [docs/evidence.md](docs/evidence.md) |
+| Testnet USDC SAC | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | Stellar testnet asset only; no mainnet or real funds |
+| Convex persistent journal | `convex/journal.ts`, `convex/schema.ts`, `lib/stellar/journal.ts` | Primary supplemental-state store in production (`merry-stoat-904`); `.mandate-live-state.json` is the single-process local fallback |
+| Hosted application | Next.js 16 App Router on Render | `https://mandate-f5uq.onrender.com` (live testnet mode) |
+
 - **Contract verification:** The server builds transactions with `@stellar/stellar-sdk`, simulates them through Stellar RPC, submits signed Soroban invocations and waits for confirmation. Read methods are batched into a single snapshot.
 - **Snapshots:** `GET /api/v1/chain/snapshot` reads merchants, mandates, charges, agents, settlements, vault accounting, fee settings and the `V + C + M + F + R` invariant from the contract, then merges server-side journal metadata for display. Concurrent snapshot requests share one in-flight read, and transient RPC failures are retried twice before the route reports an error.
 - **Signing boundary:** The browser never receives secret keys. The server signs with the configured testnet admin, customer and merchant accounts. This is a testnet demo convenience and **not** a production custody or key-management design.
-- **Off-chain journal:** `.mandate-live-state.json` (gitignored, mode `600`) stores transaction-hash mappings, vault transaction history, declined charge records, agent activity and pending owner approvals. It uses read-modify-write file updates and is suitable for a single server process only, not concurrent or multi-instance production use.
+- **Off-chain journal:** Convex stores transaction-hash mappings, vault transaction history, declined charge records, agent activity, pending owner approvals, webhook endpoints and delivery attempts in the `journal` singleton (`live`). Without `CONVEX_URL`, the server falls back to `.mandate-live-state.json` (gitignored, mode `600`, single-process only).
 - **Accounting authority:** Contract state is authoritative for balances, mandate status, charges and settlements. Declined requests and pending approvals do not move funds. The journal supplements records that do not live on-chain.
 - **Fallback behavior:** If live mode is not configured, `/api/v1/chain/status` reports demo mode and the browser stays on the seeded localStorage ledger with demo labels. If live mode is configured, the app starts behind a sync gate and only renders the contract snapshot; a failed initial read shows an honest error screen with **Retry live sync** rather than falling back to seed data. If an already-loaded live session later loses connectivity, the last live snapshot is retained with a `lastError` indicator.
 - **Testnet limits:** Only Stellar testnet USDC is used. API keys are server-configured in `MANDATE_API_KEYS` (no hosted key-management console), and webhook endpoints/deliveries live in the Convex-backed journal, not a durable delivery queue. Contract state cannot be reset from the app. This repository is not audited and is not a production payment system.
 
-### Verification
+## Tests and verification
 
-Run the contract tests and the application checks:
+Reproduced from commit `45b2e55` on 2026-12-26 (full logs in `docs/evidence/`):
 
 ```bash
-STELLAR_CLI_VERSION=30.0.1 cargo test --manifest-path contracts/Cargo.toml
+npm ci
 npm run typecheck
+npm test
+STELLAR_CLI_VERSION=30.0.1 cargo test --manifest-path contracts/Cargo.toml
 npm run build
 ```
 
-With the dev server running in live mode, useful smoke checks are:
+Verified results:
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| `npm run typecheck` | exit 0 | `docs/evidence/commands-2026-12-26.log` |
+| `npm test` | 24/24 pass, 0 skipped | `docs/evidence/commands-2026-12-26.log` |
+| `cargo test --manifest-path contracts/Cargo.toml` | 14/14 pass | `docs/evidence/commands-2026-12-26.log` |
+| `npm run build` | exit 0 (Next.js 16.5.1) | `docs/evidence/build-2026-12-26.log` |
+| `node scripts/verify-integration-api.mjs` (local live) | 30/30 pass | `docs/evidence/integration-api-local-final.log` |
+| `MANDATE_BASE_URL=https://mandate-f5uq.onrender.com node scripts/verify-integration-api.mjs` | 28/30 — the two failures use a `127.0.0.1` webhook receiver unreachable from Render; a public receiver separately verified delivery and valid HMAC | `docs/evidence/integration-api-prod-final.log`, `docs/evidence/prod-webhook-check-final.log` |
+| `node scripts/verify-mandate.mjs` (fresh isolated testnet contract) | 20/20 pass | `docs/evidence/verify-mandate-fresh-testnet.log` |
+| `node docs/evidence/ui-audit.mjs` (production, 11 routes × 360/768/1440) | 33/33 clean, 0 errors | `docs/evidence/ui-audit-prod-final.log` |
+| `node docs/evidence/ui-audit.mjs` (UTC server + Africa/Lagos browser) | 33/33 clean | `docs/evidence/ui-audit-local-utc.log` |
+| `node docs/evidence/demo-mode-audit.mjs` | 7/7 pass | `docs/evidence/demo-mode-audit.log` |
+| Clean checkout of `45b2e55`: `npm ci`, typecheck, tests, build, demo audit | all pass | `docs/evidence/clean-checkout-45b2e55.log` |
+
+The UI/demo audit scripts need Playwright available (`PLAYWRIGHT_PATH=/path/to/playwright/index.mjs`); the demo-mode audit expects a demo server on `:3100` (`MANDATE_CHAIN_MODE=demo npm run start -- -p 3100`). With the server running in live mode, quick smoke checks are:
 
 ```bash
 curl -sS http://localhost:3000/api/v1/chain/status
@@ -264,4 +320,23 @@ curl -sS http://localhost:3000/api/v1/me -H "Authorization: Bearer $MANDATE_API_
 node scripts/verify-integration-api.mjs
 ```
 
-See `/docs` for the contract function surface, charge execution path and API reference shown in the product.
+## Trust assumptions, scope and limitations
+
+- **Testnet only, not audited.** The repository is a hackathon prototype on Stellar testnet with testnet USDC. Do not use it for real funds or production custody.
+- **Server-held testnet signing keys.** The server signs for the configured demo actors so a reviewer can complete the journey without a wallet. The browser never receives secrets, but this is not production key management.
+- **Contract is authoritative.** Balances, mandates, charges, agents and settlements are read from the Soroban contract. Convex stores supplemental records (hashes, history, webhook attempts, pending approvals) and is not a second balance ledger.
+- **Manual settlement.** Batch settlement and merchant claims are operator-triggered; there is no scheduler.
+- **Best-effort webhooks.** One retry on 5xx/timeout, no durable queue or dead-letter store. `webhook.test` is not a subscribable event filter.
+- **Developer surface is REST + webhooks.** API keys are operator-provisioned in `MANDATE_API_KEYS` with per-key merchant binding and scopes; there is no hosted self-service key console and there are no `@mandate/*` SDK packages.
+- **Shared mutable demo state.** The deployed testnet contract is shared and cannot be reset from the UI. Judges may see additional mandates or charges created by earlier reviewers.
+- **Independent review pending.** An outside tester has not yet run the judge flow (`JUD-01`–`JUD-03`), and the official event rules sheet / submission portal was unavailable while preparing this release (`SCP-02`, `ENT-03`, `ENT-05`, `SUB-01`, `SUB-02`).
+
+Explicit exclusions and stack trade-offs are recorded in [docs/decisions.md](docs/decisions.md). The app uses custom CSS, React context and inline SVG instead of the brief's Tailwind/Radix/Motion/Three.js/D3/Zustand stack, and Next.js routes + Convex instead of Fastify/PostgreSQL/Prisma. The Soroban contract and Stellar SDK path are integrated live.
+
+## Scope, provenance and credits
+
+- **Provenance:** Built for this hackathon; the first commit is dated 2026-12-24. No pre-existing application code or forks were reused. The demo film lives in a separate local project (`mandate-video`, 2:55, 1920×1080, 30 fps); see [docs/demo.md](docs/demo.md). The film uses recorded live-app captures and synthesized narration/score; the event's AI-disclosure rules are unknown and should be checked before submission.
+- **Demo data is labelled.** ReelRank, Quill and Stack are demonstration merchants. Browser fallback mode uses a seeded `localStorage` ledger; live mode reads the Stellar testnet contract. Internal trials and synthetic fixtures are not counted as external usage.
+- **Credits:** MANDATE contributors. Third-party open-source dependencies: Next.js (MIT), React/React DOM (MIT), `@stellar/stellar-sdk` (Apache-2.0), Convex (Apache-2.0), `lucide-react` (ISC), `qrcode.react` (ISC), Fontsource packages (OFL-1.1).
+- **License:** MIT — see [LICENSE](LICENSE). Confirm the event's own licensing requirement when the official rules become available.
+- **Supporting docs:** [docs/architecture.md](docs/architecture.md), [docs/decisions.md](docs/decisions.md), [docs/demo.md](docs/demo.md), [docs/evidence.md](docs/evidence.md).

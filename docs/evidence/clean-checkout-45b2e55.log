@@ -1,0 +1,51 @@
+== Clean checkout verification ==
+commit: 45b2e55fa7528032cb4522786e850b1625321db1
+date: 2026-12-26T10:45:00Z
+
+== npm ci ==
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+EXIT=0
+
+== npm run typecheck ==
+> mandate@1.0.0 typecheck
+> tsc --noEmit
+
+EXIT=0
+
+== npm test ==
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 998.151259
+EXIT=0
+
+== npm run build ==
+├ ƒ /settlement
+└ ƒ /settlement/[batch]
+
+
+ƒ  (Dynamic)  server-rendered on demand
+
+EXIT=0
+
+== app start (no env -> demo mode) ==
+GET /api/v1/chain/status -> {"mode":"demo","configured":false,"network":"none",...}
+
+== demo-mode UI audit (docs/evidence/demo-mode-audit.mjs, BASE=http://127.0.0.1:3200) ==
+PASS  chain status reports demo mode — demo
+PASS  checkout labels demo mode
+PASS  seeded ReelRank code resolves to an active mandate
+PASS  legitimate 15.00 charge succeeds in fallback ledger
+PASS  40.00 attempt is declined with a visible reason
+PASS  fallback ledger persists after reload — charges 56 -> 57, declined 40 stored=true
+PASS  no console/page errors in demo mode — 0

@@ -1,0 +1,3 @@
+{"id":"dep-dcnpl602206s73asgjcg","status":"live","commit":"45b2e55fa7528032cb4522786e850b1625321db1","message":"Track verification logs in docs/evidence","createdAt":"2026-12-26T10:44:40.623132Z","finishedAt":"2026-12-26T10:46:54.738192Z"}
+{"id":"dep-dcnpl249v7es73ckm33g","status":"deactivated","commit":"c1492a746e8e1d472026aaa7fa3c954a699767fc","message":"Add UTC formatting regression test and verification evidence","createdAt":"2026-12-26T10:44:24.645975Z","finishedAt":"2026-12-26T10:45:30.393374Z"}
+{"id":"dep-dcnpec49v7es73ckf4d0","status":"deactivated","commit":"d8be1af3fd05e1b8a81ea6ffa8b1ffc014617b65","message":"Render timestamps in UTC to fix SSR hydration mismatch","createdAt":"2026-12-26T10:30:08.091925Z","finishedAt":"2026-12-26T10:31:26.47086Z"}
