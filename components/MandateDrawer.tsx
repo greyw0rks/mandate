@@ -31,6 +31,7 @@ import {
 import { CredentialVisual } from "./PaymentCredential";
 import { MerchantMark, StatusPill } from "./Brand";
 import { useMandate } from "@/lib/store";
+import { useWallet } from "@/lib/wallet";
 import { longDate, money, shortAddress } from "@/lib/format";
 import type { CreateMandateInput, Mandate, PaymentType } from "@/lib/types";
 
@@ -123,8 +124,13 @@ export function MandateDrawer({
     mode,
     chain,
   } = useMandate();
+  const { wallet } = useWallet();
   const customerShort =
-    mode === "live" && chain?.customerAddress ? shortAddress(chain.customerAddress) : "GAY7…4K2P";
+    wallet
+      ? shortAddress(wallet.address)
+      : mode === "live" && chain?.customerAddress
+        ? shortAddress(chain.customerAddress)
+        : "GAY7…4K2P";
   const [step, setStep] = useState(1);
   const [merchantId, setMerchantId] = useState("reel");
   const [search, setSearch] = useState("");

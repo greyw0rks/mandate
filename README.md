@@ -27,7 +27,7 @@ This is a hackathon prototype built from the supplied brief and demo script. **W
 
 ## Verify it in two minutes
 
-No account, wallet extension or API key is needed. Use the live testnet deployment at `https://mandate-f5uq.onrender.com` (the free instance may take a few seconds to wake):
+No account, wallet extension or API key is required. On your first visit to `/app`, a guided walkthrough lets you connect Freighter on Stellar testnet or continue with the seeded demo account. Use the live testnet deployment at `https://mandate-f5uq.onrender.com` (the free instance may take a few seconds to wake):
 
 1. Open [`/checkout/reel`](https://mandate-f5uq.onrender.com/checkout/reel). ReelRank is a **demonstration merchant**; no real funds move.
 2. Click **Generate a pending code** (or create one at `/app` → **Create a payment code**). The server submits a real `create_mandate` transaction and shows a 16-digit payment code.

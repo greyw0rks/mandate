@@ -7,10 +7,12 @@ export function LiveSyncOverlay({
   error,
   contractId,
   onRetry,
+  onUseDemo,
 }: {
   error: string | null;
   contractId?: string;
   onRetry: () => void;
+  onUseDemo?: () => void;
 }) {
   return (
     <div className="live-sync" role="status" aria-live="polite">
@@ -30,9 +32,16 @@ export function LiveSyncOverlay({
           <code className="live-sync__detail">{contractId}</code>
         ) : null}
         {error ? (
-          <button type="button" className="btn btn-lime" onClick={onRetry}>
-            Retry live sync
-          </button>
+          <div className="live-sync__actions">
+            <button type="button" className="btn btn-lime" onClick={onRetry}>
+              Retry live sync
+            </button>
+            {onUseDemo ? (
+              <button type="button" className="btn btn-quiet" onClick={onUseDemo}>
+                Continue with demo account
+              </button>
+            ) : null}
+          </div>
         ) : (
           <Loader2 size={18} className="spin" aria-hidden="true" />
         )}

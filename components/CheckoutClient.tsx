@@ -26,6 +26,7 @@ import { MandateLogo, MerchantMark } from "./Brand";
 import { ChargeResultCard } from "./ChargeResultCard";
 import { formatCodeInput, MERCHANTS } from "@/lib/data";
 import { useMandate } from "@/lib/store";
+import { useWallet } from "@/lib/wallet";
 import { longDate, money, shortAddress } from "@/lib/format";
 import type { ChargeResult, Mandate } from "@/lib/types";
 
@@ -100,9 +101,14 @@ export function CheckoutClient({ merchantId }: { merchantId: string }) {
     mode,
     chain,
   } = useMandate();
+  const { wallet } = useWallet();
   const live = mode === "live";
   const customerShort =
-    live && chain?.customerAddress ? shortAddress(chain.customerAddress) : "GAY7…4K2P";
+    wallet
+      ? shortAddress(wallet.address)
+      : live && chain?.customerAddress
+        ? shortAddress(chain.customerAddress)
+        : "GAY7…4K2P";
 
   const merchant = state.merchants.find((item) => item.id === merchantId) ?? MERCHANTS[0];
   const content = MERCHANT_CONTENT[merchant.id] ?? MERCHANT_CONTENT.reel;

@@ -209,18 +209,20 @@ export function LandingClient() {
                 charge. For subscriptions, businesses and AI agents.
               </p>
               <div className="hero-actions">
-                <Link href="/app?create=1" className="btn btn-black btn-large">
-                  Create a payment code <ArrowRight size={17} />
+                <Link href="/app?tour=1" className="btn btn-black btn-large">
+                  Take the guided tour <ArrowRight size={17} />
                 </Link>
                 <Link href="/checkout/reel" className="btn btn-glass btn-large">
-                  Try merchant checkout <ArrowUpRight size={17} />
+                  Try ReelRank checkout <ArrowUpRight size={17} />
                 </Link>
               </div>
               <div className="hero-support">
                 <span className="hero-network">
                   <i className="online-dot" /> Built on Stellar · Testnet available
                 </span>
-                <span className="hero-support-note">No wallet required for the testnet demo</span>
+                <span className="hero-support-note">
+                  Connect Freighter on testnet or use the seeded demo account
+                </span>
               </div>
               <div className="hero-trust-row">
                 <span><Check size={14} /> Merchant-specific codes</span>

@@ -6,12 +6,14 @@ import { ArrowUpRight, Check } from "lucide-react";
 import { Avatar, FinancialFigure, MandateLogo, MerchantMark, StatusPill } from "./Brand";
 import { MandateInspector } from "./MandateInspector";
 import { useMandate } from "@/lib/store";
+import { useWallet } from "@/lib/wallet";
 import { money, shortAddress, shortDate } from "@/lib/format";
 
 const PREVIEW_IDS = ["mdt_reel_01", "mdt_quill_01", "mdt_stack_01"];
 
 export function SubscriptionPreview() {
   const { state, mode, chain } = useMandate();
+  const { wallet } = useWallet();
   const [selectedId, setSelectedId] = useState("mdt_reel_01");
   const preferred = PREVIEW_IDS.map((id) => state.mandates.find((item) => item.id === id)).filter(
     (item): item is NonNullable<typeof item> => Boolean(item),
@@ -22,7 +24,11 @@ export function SubscriptionPreview() {
   const selectedMerchant = state.merchants.find((item) => item.id === selected?.merchantId);
   const utilization = Math.min(99, Math.round((state.metrics.monthlyCommitments / 2500) * 100));
   const customerShort =
-    mode === "live" && chain?.customerAddress ? shortAddress(chain.customerAddress) : "GAY7…4K2P";
+    wallet
+      ? shortAddress(wallet.address)
+      : mode === "live" && chain?.customerAddress
+        ? shortAddress(chain.customerAddress)
+        : "GAY7…4K2P";
 
   if (!selected || !selectedMerchant) return null;
 

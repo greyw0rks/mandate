@@ -14,7 +14,9 @@ import {
   Home,
   Layers,
   LayoutDashboard,
+  LogOut,
   Network,
+  PlayCircle,
   Plus,
   ReceiptText,
   RotateCcw,
@@ -23,12 +25,15 @@ import {
   Sparkles,
   UserRound,
   Vault as VaultIcon,
+  Wallet,
   WalletCards,
   X,
 } from "lucide-react";
 import { Avatar, MandateLogo } from "./Brand";
-import { OPEN_CREATE_EVENT } from "@/lib/events";
+import { OPEN_CREATE_EVENT, openWalkthrough } from "@/lib/events";
+import { shortAddress } from "@/lib/format";
 import { useMandate } from "@/lib/store";
+import { useWallet } from "@/lib/wallet";
 import { MandateDrawer } from "./MandateDrawer";
 
 export interface ShellNavItem {
@@ -81,15 +86,33 @@ export function AppShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { resetDemo, mode, chain } = useMandate();
+  const {
+    resetDemo,
+    mode,
+    chain,
+    liveConfigured,
+    enterDemoAccount,
+    useLiveAccount,
+  } = useMandate();
+  const { wallet, disconnect } = useWallet();
   const live = mode === "live";
   const customerAddress = chain?.customerAddress ?? "";
   const shortCustomer = customerAddress
     ? `${customerAddress.slice(0, 4)}…${customerAddress.slice(-4)}`
     : null;
   const displayedMeta =
-    profileMeta ?? (live && shortCustomer ? `${shortCustomer} · Testnet` : "GAY7…4K2P · Testnet");
-  const copyAddress = live ? customerAddress : "GAY7MANDATE4K2P";
+    profileMeta ??
+    (wallet
+      ? `${shortAddress(wallet.address)} · Freighter testnet`
+      : live && shortCustomer
+        ? `${shortCustomer} · Testnet`
+        : "Demo account · Seeded ledger");
+  const copyAddress = wallet?.address ?? (live ? customerAddress : "");
+  const accountLabel = wallet
+    ? "Freighter wallet · Stellar testnet"
+    : live
+      ? "Stellar testnet customer"
+      : "Demo ledger account";
 
   useEffect(() => {
     const open = () => setDrawerOpen(true);
@@ -168,24 +191,28 @@ export function AppShell({
                   </span>
                   <div>
                     <strong>{profileName}</strong>
-                    <span>{live ? "Stellar testnet customer" : "Demo ledger account"}</span>
+                    <span>{accountLabel}</span>
                   </div>
                 </div>
                 <div className="profile-menu__row">
                   <span>Network</span>
                   <span className="menu-network">
-                    <i className="online-dot" /> {live ? "Live testnet" : "Demo"}
+                    <i className="online-dot" />{" "}
+                    {wallet ? "Wallet · Testnet" : live ? "Live testnet" : "Demo"}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    if (copyAddress) void navigator.clipboard?.writeText(copyAddress);
-                  }}
-                >
-                  <Copy size={15} /> {live ? "Copy customer address" : "Copy wallet address"}
-                </button>
+                {copyAddress && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(copyAddress);
+                    }}
+                  >
+                    <Copy size={15} />{" "}
+                    {wallet ? "Copy wallet address" : "Copy customer address"}
+                  </button>
+                )}
                 <button
                   type="button"
                   role="menuitem"
@@ -196,6 +223,62 @@ export function AppShell({
                 >
                   <Sparkles size={15} /> Create payment code
                 </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    openWalkthrough();
+                    setMenuOpen(false);
+                  }}
+                >
+                  <PlayCircle size={15} /> Replay guided walkthrough
+                </button>
+                {wallet ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      disconnect();
+                      setMenuOpen(false);
+                    }}
+                  >
+                    <LogOut size={15} /> Disconnect wallet
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      openWalkthrough();
+                      setMenuOpen(false);
+                    }}
+                  >
+                    <Wallet size={15} /> Connect wallet
+                  </button>
+                )}
+                {live ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      enterDemoAccount();
+                      setMenuOpen(false);
+                    }}
+                  >
+                    <Sparkles size={15} /> Switch to demo account
+                  </button>
+                ) : liveConfigured ? (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={async () => {
+                      await useLiveAccount();
+                      setMenuOpen(false);
+                    }}
+                  >
+                    <Network size={15} /> Switch to live testnet
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   role="menuitem"

@@ -12,6 +12,11 @@ import {
 } from "react";
 import { advanceNextCharge, billingPeriod, randomCode, randomHex } from "./format";
 import { createSeedState, demoHash, isSeedableState, merchantById } from "./data";
+import {
+  readAccountChoice,
+  writeAccountChoice,
+  type AccountChoice,
+} from "./onboarding";
 import { LiveSyncOverlay } from "@/components/LiveSyncOverlay";
 import type {
   Agent,
@@ -35,9 +40,13 @@ interface MandateContextValue {
   state: LedgerState;
   hydrated: boolean;
   mode: "demo" | "live";
+  accountChoice: AccountChoice | null;
+  liveConfigured: boolean;
   chain: ChainStatus | null;
   chainReady: boolean;
-  refreshLive: () => Promise<void>;
+  refreshLive: () => Promise<{ ok: boolean; error?: string }>;
+  enterDemoAccount: () => void;
+  useLiveAccount: () => Promise<{ ok: boolean; error?: string }>;
   findMandateByCode: (code: string) => Mandate | undefined;
   getMerchantBalance: (merchantId: string) => number;
   getOutstandingCharges: (merchantId?: string) => Charge[];
@@ -625,6 +634,7 @@ export function MandateProvider({
   const [state, setState] = useState<LedgerState>(() => createSeedState());
   const [hydrated, setHydrated] = useState(false);
   const [mode, setMode] = useState<"demo" | "live">(startsLive ? "live" : "demo");
+  const [accountChoice, setAccountChoice] = useState<AccountChoice | null>(null);
   const [chain, setChain] = useState<ChainStatus | null>(() =>
     startsLive && initialPresence ? { ...initialPresence } : null,
   );
@@ -632,8 +642,12 @@ export function MandateProvider({
   const [syncError, setSyncError] = useState<string | null>(null);
   const stateRef = useRef(state);
   const modeRef = useRef<"demo" | "live">(startsLive ? "live" : "demo");
+  const accountChoiceRef = useRef<AccountChoice | null>(null);
 
-  const refreshLive = useCallback(async () => {
+  const refreshLive = useCallback(async (options?: { force?: boolean }): Promise<{ ok: boolean; error?: string }> => {
+    if (!options?.force && accountChoiceRef.current === "demo") {
+      return { ok: false, error: "Demo account is active." };
+    }
     try {
       if (initialPresence?.mode !== "live") {
         const statusResponse = await fetch("/api/v1/chain/status", { cache: "no-store" });
@@ -651,7 +665,12 @@ export function MandateProvider({
             },
           );
           setChainReady(true);
-          return;
+          return {
+            ok: false,
+            error:
+              status?.lastError ??
+              "Live Stellar testnet is not configured on this deployment, so the demo account is active.",
+          };
         }
       }
       const response = await fetch("/api/v1/chain/snapshot", { cache: "no-store" });
@@ -684,7 +703,12 @@ export function MandateProvider({
             indexedAt: new Date().toISOString(),
           });
           setChainReady(true);
-          return;
+          return {
+            ok: false,
+            error:
+              message ??
+              "Live Stellar testnet is not configured on this deployment, so the demo account is active.",
+          };
         }
         if (modeRef.current === "live") {
           setChain((current) =>
@@ -703,7 +727,7 @@ export function MandateProvider({
           });
           setChainReady(true);
         }
-        return;
+        return { ok: false, error: message ?? "Live refresh failed." };
       }
       modeRef.current = "live";
       setMode("live");
@@ -712,6 +736,7 @@ export function MandateProvider({
       setChain(payload.chain);
       setSyncError(null);
       setChainReady(true);
+      return { ok: true };
     } catch (error) {
       if (modeRef.current === "live") {
         setChain((current) =>
@@ -728,6 +753,7 @@ export function MandateProvider({
         });
         setChainReady(true);
       }
+      return { ok: false, error: errorMessage(error) };
     }
   }, [initialPresence]);
 
@@ -744,12 +770,30 @@ export function MandateProvider({
     } catch {
       // Local persistence is best-effort; the seeded ledger remains usable.
     }
+    const preference = readAccountChoice();
+    if (preference) {
+      accountChoiceRef.current = preference;
+      setAccountChoice(preference);
+      if (preference === "demo") {
+        modeRef.current = "demo";
+        setMode("demo");
+        setChain({
+          mode: "demo",
+          configured: false,
+          network: "demo",
+          indexedAt: new Date().toISOString(),
+        });
+        setChainReady(true);
+        setSyncError(null);
+      }
+    }
     setHydrated(true);
   }, []);
 
   useEffect(() => {
+    if (!hydrated) return;
     void refreshLive();
-  }, [refreshLive]);
+  }, [hydrated, refreshLive]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -1837,14 +1881,66 @@ export function MandateProvider({
     commit(fresh);
   }, [commit, refreshLive]);
 
+  const loadDemoState = useCallback(() => {
+    let nextState: LedgerState | null = null;
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (isSeedableState(parsed)) nextState = parsed;
+      }
+    } catch {
+      nextState = null;
+    }
+    commit(nextState ?? createSeedState());
+    modeRef.current = "demo";
+    setMode("demo");
+    setChain({
+      mode: "demo",
+      configured: false,
+      network: "demo",
+      indexedAt: new Date().toISOString(),
+    });
+    setChainReady(true);
+    setSyncError(null);
+  }, [commit]);
+
+  const enterDemoAccount = useCallback(() => {
+    accountChoiceRef.current = "demo";
+    setAccountChoice("demo");
+    writeAccountChoice("demo");
+    loadDemoState();
+  }, [loadDemoState]);
+
+  const useLiveAccount = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    accountChoiceRef.current = "wallet";
+    setAccountChoice("wallet");
+    writeAccountChoice("wallet");
+    if (startsLive) {
+      modeRef.current = "live";
+      setMode("live");
+      setChainReady(false);
+      setSyncError(null);
+    }
+    const result = await refreshLive({ force: true });
+    if (!result.ok && !startsLive) {
+      loadDemoState();
+    }
+    return result;
+  }, [loadDemoState, refreshLive, startsLive]);
+
   const value = useMemo<MandateContextValue>(
     () => ({
       state,
       hydrated,
       mode,
+      accountChoice,
+      liveConfigured: startsLive,
       chain,
       chainReady,
       refreshLive,
+      enterDemoAccount,
+      useLiveAccount,
       findMandateByCode,
       getMerchantBalance,
       getOutstandingCharges,
@@ -1871,9 +1967,13 @@ export function MandateProvider({
       state,
       hydrated,
       mode,
+      accountChoice,
+      startsLive,
       chain,
       chainReady,
       refreshLive,
+      enterDemoAccount,
+      useLiveAccount,
       findMandateByCode,
       getMerchantBalance,
       getOutstandingCharges,
@@ -1905,7 +2005,8 @@ export function MandateProvider({
         <LiveSyncOverlay
           error={syncError}
           contractId={chain?.contractId}
-          onRetry={() => void refreshLive()}
+          onRetry={() => void refreshLive({ force: true })}
+          onUseDemo={enterDemoAccount}
         />
       ) : null}
     </MandateContext.Provider>

@@ -6,7 +6,9 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 import { MandateProvider } from "@/lib/store";
+import { WalletProvider } from "@/lib/wallet";
 import { getChainPresence } from "@/lib/stellar/config";
+import { OnboardingHost } from "@/components/OnboardingHost";
 
 export const metadata: Metadata = {
   title: "MANDATE — Payments on your terms",
@@ -31,7 +33,12 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body>
-        <MandateProvider initialPresence={presence}>{children}</MandateProvider>
+        <WalletProvider>
+          <MandateProvider initialPresence={presence}>
+            {children}
+            <OnboardingHost />
+          </MandateProvider>
+        </WalletProvider>
       </body>
     </html>
   );
