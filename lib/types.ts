@@ -186,6 +186,7 @@ export interface ChainStatus {
   mode: "demo" | "live";
   configured: boolean;
   network: string;
+  signingMode?: "local" | "remote";
   networkPassphrase?: string;
   rpcUrl?: string;
   contractId?: string;
@@ -203,6 +204,7 @@ export interface ChainPresence {
   mode: "demo" | "live";
   configured: boolean;
   network: string;
+  signingMode?: "local" | "remote";
   networkPassphrase?: string;
   rpcUrl?: string;
   contractId?: string;
@@ -310,12 +312,51 @@ export interface WebhookDelivery {
   endpointId: string;
   merchantId: string;
   event: string;
+  eventId?: string;
   url: string;
   status: "delivered" | "failed" | "pending";
   attempts: number;
+  maxAttempts?: number;
+  nextAttemptAt?: number;
   statusCode?: number;
   error?: string;
   createdAt: string;
   deliveredAt?: string;
   payload: unknown;
+  attemptLog?: WebhookAttempt[];
+}
+
+export interface WebhookAttempt {
+  attempt: number;
+  at: string;
+  delivered: boolean;
+  statusCode?: number;
+  error?: string;
+}
+
+export interface StoredApiKeyRecord {
+  id: string;
+  merchantId: string;
+  label: string;
+  scopes: string[];
+  secretHash: string;
+  keyHint: string;
+  active: boolean;
+  createdAt: string;
+  createdBy: string;
+  revokedAt?: string;
+}
+
+export interface ApiKeySummary {
+  id: string;
+  merchantId: string;
+  label: string;
+  scopes: string[];
+  keyHint: string;
+  active: boolean;
+  createdAt: string | null;
+  createdBy: string;
+  revokedAt?: string;
+  source: "console" | "environment";
+  revocable: boolean;
 }

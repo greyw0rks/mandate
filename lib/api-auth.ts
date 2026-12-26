@@ -1,5 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 import { ApiError } from "./stellar/api-error";
+import { hashApiKey } from "./api-key-crypto";
+import {
+  findStoredApiKeyByHash,
+  type StoredApiKeyMetadata,
+} from "./stellar/journal";
+import type { ApiKeySummary } from "./types";
 
 export const API_SCOPES = [
   "charges:write",
@@ -17,7 +23,7 @@ export const API_SCOPES = [
 
 export type ApiScope = (typeof API_SCOPES)[number];
 
-const MERCHANT_DEFAULT_SCOPES: ApiScope[] = [
+export const MERCHANT_DEFAULT_SCOPES: ApiScope[] = [
   "charges:write",
   "charges:read",
   "mandates:read",
@@ -36,14 +42,14 @@ export interface MerchantIdentity {
   keyHint: string | null;
 }
 
-interface StoredApiKey {
+export interface StoredApiKey {
   key: string;
   merchantId: string;
   label: string;
   scopes: string[];
 }
 
-function uniqueScopes(scopes: unknown): string[] {
+export function uniqueScopes(scopes: unknown): string[] {
   if (!Array.isArray(scopes)) return [...MERCHANT_DEFAULT_SCOPES];
   const allowed = new Set<string>(API_SCOPES);
   const cleaned = scopes
@@ -100,7 +106,7 @@ function parseKeyList(raw: string): StoredApiKey[] {
   return records;
 }
 
-function loadApiKeys(): StoredApiKey[] {
+export function loadApiKeys(): StoredApiKey[] {
   const list = parseKeyList(process.env.MANDATE_API_KEYS ?? "");
   if (list.length > 0) return list;
   const single = process.env.MANDATE_API_KEY?.trim();
@@ -158,11 +164,34 @@ export function hasScope(identity: MerchantIdentity, scope: string): boolean {
  *   (the dashboard signs with testnet actor keys held by the server).
  * - All other unauthenticated calls are rejected with 401.
  */
-export function authorizeMerchant(request: Request, scope?: string): MerchantIdentity {
+export async function authorizeMerchant(
+  request: Request,
+  scope?: string,
+): Promise<MerchantIdentity> {
   const token = bearerToken(request);
   if (token) {
     const keys = loadApiKeys();
-    const record = keys.find((entry) => constantTimeEquals(entry.key, token));
+    let record = keys.find((entry) => constantTimeEquals(entry.key, token));
+    if (!record) {
+      let stored: StoredApiKeyMetadata | null;
+      try {
+        stored = await findStoredApiKeyByHash(hashApiKey(token));
+      } catch {
+        throw new ApiError(
+          503,
+          "auth_unavailable",
+          "API key verification is temporarily unavailable.",
+        );
+      }
+      if (stored?.active) {
+        record = {
+          key: token,
+          merchantId: stored.merchantId,
+          label: stored.label,
+          scopes: stored.scopes,
+        };
+      }
+    }
     if (!record) {
       throw new ApiError(401, "invalid_api_key", "The supplied API key is not recognized.");
     }
@@ -218,8 +247,8 @@ export function assertMerchantAccess(identity: MerchantIdentity, merchantId: str
  * intentionally excluded from customer-side actions such as vault withdrawals
  * and multi-merchant settlement batching.
  */
-export function authorizeOperator(request: Request): MerchantIdentity {
-  const identity = authorizeMerchant(request);
+export async function authorizeOperator(request: Request): Promise<MerchantIdentity> {
+  const identity = await authorizeMerchant(request);
   if (identity.kind !== "operator") {
     throw new ApiError(
       403,
@@ -228,4 +257,19 @@ export function authorizeOperator(request: Request): MerchantIdentity {
     );
   }
   return identity;
+}
+
+export function listEnvironmentApiKeySummaries(): ApiKeySummary[] {
+  return loadApiKeys().map((record, index) => ({
+    id: `env_${index + 1}`,
+    merchantId: record.merchantId,
+    label: record.label,
+    scopes: record.scopes,
+    keyHint: `${record.key.slice(0, 11)}…${record.key.slice(-4)}`,
+    active: true,
+    createdAt: null,
+    createdBy: "environment",
+    source: "environment",
+    revocable: false,
+  }));
 }

@@ -7,7 +7,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   return apiHandler(async () => {
-    authorizeOperator(request);
+    await authorizeOperator(request);
     const { id } = await params;
     return revokeAgent(id);
   });

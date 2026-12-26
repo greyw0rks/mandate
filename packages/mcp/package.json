@@ -1,0 +1,14 @@
+{
+  "name": "@mandate/mcp",
+  "version": "0.1.0",
+  "description": "Model Context Protocol server exposing MANDATE payment tools",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "mandate-mcp": "./bin/mandate-mcp.mjs"
+  },
+  "files": ["bin", "README.md"],
+  "engines": {
+    "node": ">=18"
+  }
+}

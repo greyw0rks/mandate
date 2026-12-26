@@ -1,0 +1,17 @@
+{
+  "name": "@mandate/sdk",
+  "version": "0.1.0",
+  "description": "Typed REST client and webhook signature verifier for the MANDATE payment network",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "files": ["src", "README.md"],
+  "keywords": ["mandate", "stellar", "payments", "subscriptions", "soroban"]
+}

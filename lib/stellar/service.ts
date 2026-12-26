@@ -86,7 +86,7 @@ function requireConfig(): ChainConfig {
     throw new ApiError(
       503,
       "live_not_configured",
-      "Live testnet mode is not configured. Set MANDATE_CHAIN_MODE=live and the contract variables.",
+      "Live chain mode is not configured. Set MANDATE_CHAIN_MODE=live and the contract variables.",
     );
   }
   return config;
@@ -698,7 +698,8 @@ export async function getChainStatus() {
   return {
     mode: "live" as const,
     configured: true,
-    network: "testnet",
+    network: config.network,
+    signingMode: config.signing,
     networkPassphrase: config.networkPassphrase,
     rpcUrl: config.rpcUrl,
     contractId: config.contractId,

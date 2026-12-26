@@ -8,7 +8,7 @@ export async function DELETE(
 ) {
   const { id } = await params;
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "webhooks:write");
+    const identity = await authorizeMerchant(request, "webhooks:write");
     await deleteWebhookEndpoint(id, identity.merchantId);
     return { ok: true as const, deleted: id };
   });

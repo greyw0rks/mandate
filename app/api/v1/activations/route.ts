@@ -16,7 +16,7 @@ function clientKey(request: Request) {
 
 export async function POST(request: Request) {
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "activations:write");
+    const identity = await authorizeMerchant(request, "activations:write");
     const limit = checkRateLimit(`activation:${clientKey(request)}`, 12, 60_000);
     if (!limit.allowed) {
       throw new ApiError(

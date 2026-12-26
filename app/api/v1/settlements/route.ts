@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "settlements:read");
+    const identity = await authorizeMerchant(request, "settlements:read");
     const result = await listSettlements();
     if (!identity.merchantId) return result;
     const merchantId = identity.merchantId;

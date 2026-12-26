@@ -25,6 +25,18 @@
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "@mandate/sdk": [
+        "./packages/sdk/src/index.ts"
+      ],
+      "@mandate/checkout": [
+        "./packages/checkout/src/index.ts"
+      ],
+      "@mandate/react": [
+        "./packages/react/src/index.tsx"
+      ],
+      "@mandate/agent": [
+        "./packages/agent/src/index.ts"
       ]
     }
   },

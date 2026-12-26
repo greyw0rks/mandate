@@ -17,9 +17,11 @@ Browser (Next.js App Router, React 19)
 Next.js route handlers  app/api/v1/**  (dynamic, Node runtime)
   ├── lib/api-auth.ts         Bearer key + scope + merchant binding, same-origin operator
   ├── lib/stellar/service.ts  validation, contract calls, error decoding, journal records
-  ├── lib/stellar/client.ts   @stellar/stellar-sdk: simulate → sign → send → confirm
-  ├── lib/stellar/webhooks.ts HMAC-SHA256 signing + delivery attempts
-  └── lib/stellar/journal.ts  Convex (primary) or file fallback
+  ├── lib/stellar/client.ts   @stellar/stellar-sdk: simulate → sign (local or remote) → send → confirm
+  ├── lib/stellar/webhooks.ts HMAC-SHA256 signing + Convex queue enqueue
+  ├── convex/webhookActions.ts durable delivery, up to 6 attempts with backoff
+  ├── convex/crons.ts         15-minute settlement trigger
+  └── lib/stellar/journal.ts  normalized Convex tables (primary) or file fallback
         │                                   │
 Stellar testnet                          Convex deployment
   ├── Soroban contract (contracts/src/lib.rs)
@@ -31,12 +33,13 @@ Stellar testnet                          Convex deployment
 | Component | Path | Responsibility |
 | --- | --- | --- |
 | Soroban contract | `contracts/src/lib.rs` | Vault, mandates, charges, agents, settlements, fees and the `V + C + M + F + R` invariant. Enforces every payment rule atomically (`create_mandate`, `activate_mandate`, `charge`, `create_agent_budget`, `approve_agent_purchase`, `settle_batch`, `claim`, `withdraw`, …). |
-| Chain client | `lib/stellar/client.ts` | Builds and simulates Soroban transactions with `@stellar/stellar-sdk`; signs with server-held testnet keys; submits and polls; retries transient RPC failures; resubmits by transaction hash; batches snapshot reads. |
+| Chain client | `lib/stellar/client.ts`, `lib/stellar/signers.ts` | Builds and simulates Soroban transactions with `@stellar/stellar-sdk`; signs with server-held keys by default or a remote signer via `MANDATE_SIGNER_URL` (verifying the returned transaction hash); submits and polls; retries transient RPC failures; resubmits by transaction hash; batches snapshot reads. |
 | Chain service | `lib/stellar/service.ts` | Validates inputs, maps contract error codes (`lib/stellar/contract-errors.ts`) to user-facing declines, records journal metadata, reconciles pending submissions after 210 s and emits webhook events. |
-| API routes | `app/api/v1/**` | HTTP surface used by the browser and external merchants: identity, chain status/snapshot, mandates, activations, charges, settlements, agents, vault, webhooks. |
-| API auth | `lib/api-auth.ts` | Constant-time Bearer key comparison, scope checks, merchant binding, same-origin operator session and `operator_only` guard. |
-| Webhooks | `lib/stellar/webhooks.ts` | Endpoint registry in the journal, `X-Mandate-*` headers, `t=<unix>,v1=<hex>` HMAC over `${timestamp}.${rawBody}`, one retry on 5xx/timeout, delivery records. |
-| Journal | `convex/journal.ts`, `convex/schema.ts`, `lib/stellar/journal.ts` | Supplemental state that does not live on-chain: tx-hash map, vault history, declined charges, agent activity, pending approvals, webhook endpoints/deliveries. Convex singleton document `live`; file fallback `.mandate-live-state.json` when no Convex URL is configured. |
+| API routes | `app/api/v1/**` | HTTP surface used by the browser and external merchants: identity, chain status/snapshot, mandates, activations, charges, settlements, agents, vault, webhooks, managed keys and maintenance endpoints. |
+| API auth | `lib/api-auth.ts`, `lib/api-keys.ts` | Constant-time environment-key comparison, SHA-256 lookup of console-managed keys in Convex, scope checks, merchant binding, same-origin operator session and `operator_only` guard. |
+| Webhooks | `lib/stellar/webhooks.ts`, `convex/webhooks.ts`, `convex/webhookActions.ts` | Endpoint registry in Convex, `X-Mandate-*` headers, `t=<unix>,v1=<hex>` HMAC over `${timestamp}.${rawBody}`. Deliveries are queued in `webhookDeliveries` and retried up to 6 attempts on 5xx/408/429/timeout with exponential backoff, plus a manual retry route; no dead-letter store. |
+| Journal | `convex/journal.ts`, `convex/schema.ts`, `lib/stellar/journal.ts` | Supplemental state that does not live on-chain in normalized tables: `kv` (tx hashes), `records` (vault history, declined charges, agent activity, pending approvals, operations, webhook endpoints), `webhookDeliveries`, `apiKeys` and `automationRuns`. The legacy `journal` singleton is migration-only. File fallback `.mandate-live-state.json` when no Convex URL is configured. |
+| Automation | `convex/crons.ts`, `convex/settlement.ts`, `app/api/v1/maintenance/settlement/route.ts` | Every 15 minutes Convex calls the maintenance-secret-protected settlement route, which settles due obligations in one batch and records the run in `automationRuns`. |
 | Client state | `lib/store.tsx` | Hydrates from `/api/v1/chain/snapshot` in live mode behind a sync gate; uses the seeded `localStorage` ledger (`mandate-ledger-v1`) only when the server reports demo mode; routes mutations to the API in live mode. |
 | UI | `components/**`, `app/**` | Dashboard, mandate creation drawer, checkout, merchant console, agent console, settlement explorer, developer console and docs. Custom CSS design system in `app/globals.css`. |
 
@@ -76,7 +79,8 @@ merchant ledger and `charge.declined` webhook subscribers.
 ```text
 confirmed charge → merchant entitlement (outstanding)
    ├── claim(merchant)            → payout tx to the merchant payout address (entitlement cleared)
-   └── settle_batch()  (operator) → one payout tx paying every participating merchant
+   ├── settle_batch()  (operator) → one payout tx paying every participating merchant
+   └── Convex cron every 15 min → POST /api/v1/maintenance/settlement (records run)
 ```
 
 A replayed batch (#28) or a second claim/batch with nothing due (#30) reverts. The contract
@@ -100,10 +104,12 @@ revoke_agent → agent revoked (child mandates can no longer charge)
 | Boundary | Trusted party | What the user can verify |
 | --- | --- | --- |
 | Payment rules | Soroban contract (`contracts/src/lib.rs`) | Contract state (`get_mandate`, `get_charge`, `vault`, `get_merchant_balance`, `invariant`) on Stellar testnet; Stellar Expert/Lab links. |
-| Signing | Server-held testnet admin/customer/merchant keys (`MANDATE_*_SECRET`) | The browser never receives secrets; every mutation returns a real testnet transaction hash. This is a testnet demo convenience, **not** production custody. |
-| API access | Scoped keys in `MANDATE_API_KEYS` / `MANDATE_API_KEY` | `GET /api/v1/me` returns the caller's merchant, scopes and key hint; cross-merchant access returns `403 merchant_mismatch`; customer-only operations return `403 operator_only`. |
-| Supplemental records | Convex singleton journal (production) / file fallback (local) | Reads through `/api/v1/chain/snapshot`, `/api/v1/charges`, `/api/v1/webhooks/deliveries`; contract state remains authoritative for balances and permissions. |
-| Webhooks | Best-effort delivery to merchant endpoints | `X-Mandate-Signature` HMAC verified over the raw body; delivery attempts stored in the journal. Not a durable queue; one retry only. |
+| Signing | Server-held admin/customer/merchant keys (`MANDATE_*_SECRET`) or an external signer (`MANDATE_SIGNER_URL`) | The browser never receives secrets; the app verifies the returned transaction hash before submitting. This is a demo convenience, **not** production custody. |
+| Network | Stellar testnet by default; mainnet requires `STELLAR_NETWORK=public` + `MANDATE_ALLOW_MAINNET=true` | Deployment reports its network and signing mode via `/api/v1/chain/status`. |
+| API access | Console-managed hashed keys (`/api/v1/keys`) or environment keys in `MANDATE_API_KEYS` | `GET /api/v1/me` returns the caller's merchant, scopes and key hint; cross-merchant access returns `403 merchant_mismatch`; customer-only operations return `403 operator_only`. |
+| Supplemental records | Normalized Convex tables (production) / file fallback (local) | Reads through `/api/v1/chain/snapshot`, `/api/v1/charges`, `/api/v1/webhooks/deliveries`; contract state remains authoritative for balances and permissions. |
+| Webhooks | Convex retry queue (6 attempts, backoff, manual retry) or file fallback (1 retry) | `X-Mandate-Signature` HMAC verified over the raw body; attempts stored in the journal. No dead-letter store. |
+| Shared state | One deployed contract + one Convex deployment for all visitors | Off-chain reset via `npm run demo:reset`; on-chain reset requires `node scripts/deploy-testnet.mjs --redeploy`. |
 | Demo fallback | Browser `localStorage` | The UI labels demo mode; no real funds move; reset via the account menu. |
 
 ## Failure handling
@@ -132,7 +138,7 @@ revoke_agent → agent revoked (child mandates can no longer charge)
 | | Live testnet (`MANDATE_CHAIN_MODE=live`) | Browser fallback (demo) |
 | --- | --- | --- |
 | Balances, mandates, charges | Soroban contract on Stellar testnet | `localStorage` ledger seeded from `lib/data.ts` |
-| Supplemental records | Convex journal (or file fallback) | Browser state only |
-| Signing | Server-held testnet actor keys | None |
+| Supplemental records | Normalized Convex tables (or file fallback) | Browser state only |
+| Signing | Server-held actor keys or remote signer | None |
 | Chain status | `GET /api/v1/chain/status` → `mode: "live"` | `mode: "demo"`, `configured: false` |
 | UI | Testnet label + real transaction hashes | "Demo" labels, no real funds |

@@ -1,0 +1,22 @@
+{
+  "name": "@mandate/react",
+  "version": "0.1.0",
+  "description": "React provider and hooks for the MANDATE payment network",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.tsx",
+  "types": "./src/index.tsx",
+  "exports": {
+    ".": {
+      "types": "./src/index.tsx",
+      "default": "./src/index.tsx"
+    }
+  },
+  "files": ["src", "README.md"],
+  "dependencies": {
+    "@mandate/sdk": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}

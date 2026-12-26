@@ -7,14 +7,14 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   return apiHandler(async () => {
-    authorizeMerchant(request, "agents:read");
+    await authorizeMerchant(request, "agents:read");
     return listAgents();
   });
 }
 
 export async function POST(request: Request) {
   return apiHandler(async () => {
-    authorizeMerchant(request, "agents:write");
+    await authorizeMerchant(request, "agents:write");
     const input = await parseJson<CreateAgentInput>(request);
     return createAgent(input);
   });

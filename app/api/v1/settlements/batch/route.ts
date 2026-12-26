@@ -5,7 +5,7 @@ import { emitWebhookEvent } from "@/lib/stellar/webhooks";
 
 export async function POST(request: Request) {
   return apiHandler(async () => {
-    authorizeOperator(request);
+    await authorizeOperator(request);
     const result = await settleBatch();
     emitWebhookEvent("settlement.completed", {
       settlement: result.settlement,

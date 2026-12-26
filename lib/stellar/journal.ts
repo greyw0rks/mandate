@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api";
 import type {
   AgentActivity,
   Charge,
+  StoredApiKeyRecord,
   VaultTransaction,
   WebhookDelivery,
   WebhookEndpoint,
@@ -53,14 +54,32 @@ export interface LiveJournal {
   operations: OperationRecord[];
   webhooks: WebhookEndpoint[];
   webhookDeliveries: WebhookDelivery[];
+  apiKeys: StoredApiKeyRecord[];
 }
 
-const JOURNAL_FILE =
-  process.env.MANDATE_JOURNAL_FILE?.trim() ||
-  path.join(process.cwd(), ".mandate-live-state.json");
+export interface AutomationRun {
+  id: string;
+  kind: string;
+  status: string;
+  detail: string;
+  txHash?: string;
+  batchNo?: string;
+  startedAt: string;
+  finishedAt: string;
+}
+
+export type StoredApiKeyMetadata = Omit<StoredApiKeyRecord, "secretHash">;
+
 const ACTIVITY_LIMIT = 250;
 const WEBHOOK_LIMIT = 50;
 const DELIVERY_LIMIT = 200;
+
+function journalFile() {
+  return (
+    process.env.MANDATE_JOURNAL_FILE?.trim() ||
+    path.join(process.cwd(), ".mandate-live-state.json")
+  );
+}
 
 function emptyJournal(): LiveJournal {
   return {
@@ -73,6 +92,7 @@ function emptyJournal(): LiveJournal {
     operations: [],
     webhooks: [],
     webhookDeliveries: [],
+    apiKeys: [],
   };
 }
 
@@ -98,6 +118,7 @@ function normaliseJournal(
     webhookDeliveries: Array.isArray(source.webhookDeliveries)
       ? source.webhookDeliveries
       : [],
+    apiKeys: Array.isArray(source.apiKeys) ? source.apiKeys : [],
   };
 }
 
@@ -114,6 +135,14 @@ function getConvexClient(): ConvexHttpClient | null {
   return convexClient;
 }
 
+function convexSecret(): string | undefined {
+  return process.env.MANDATE_CONVEX_SECRET?.trim() || undefined;
+}
+
+export function isConvexJournalEnabled(): boolean {
+  return getConvexClient() !== null;
+}
+
 function clean<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -121,7 +150,7 @@ function clean<T>(value: T): T {
 function readJournalFile(): LiveJournal {
   try {
     const parsed = JSON.parse(
-      fs.readFileSync(JOURNAL_FILE, "utf8"),
+      fs.readFileSync(journalFile(), "utf8"),
     ) as Partial<LiveJournal>;
     return normaliseJournal(parsed);
   } catch {
@@ -130,10 +159,11 @@ function readJournalFile(): LiveJournal {
 }
 
 function writeJournalFile(journal: LiveJournal) {
-  fs.mkdirSync(path.dirname(JOURNAL_FILE), { recursive: true });
-  const temporary = `${JOURNAL_FILE}.${process.pid}.tmp`;
+  const file = journalFile();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temporary = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temporary, `${JSON.stringify(journal, null, 2)}\n`, { mode: 0o600 });
-  fs.renameSync(temporary, JOURNAL_FILE);
+  fs.renameSync(temporary, file);
 }
 
 function updateJournalFile<T>(mutate: (journal: LiveJournal) => T): T {
@@ -154,14 +184,20 @@ function upsertFront<T extends { id: string }>(
 export async function readJournal(): Promise<LiveJournal> {
   const convex = getConvexClient();
   if (!convex) return readJournalFile();
-  const remote = await convex.query(api.journal.get, {});
+  const remote = await convex.query(api.journal.snapshot, {
+    serverSecret: convexSecret(),
+  });
   return normaliseJournal(remote as Partial<LiveJournal> | null);
 }
 
 export async function recordTxHash(key: string, hash: string): Promise<void> {
   const convex = getConvexClient();
   if (convex) {
-    await convex.mutation(api.journal.recordTxHash, { key, hash });
+    await convex.mutation(api.journal.recordTxHash, {
+      key,
+      hash,
+      serverSecret: convexSecret(),
+    });
     return;
   }
   updateJournalFile((journal) => {
@@ -174,8 +210,10 @@ export async function recordVaultTransaction(
 ): Promise<void> {
   const convex = getConvexClient();
   if (convex) {
-    await convex.mutation(api.journal.upsertVaultTransaction, {
-      transaction: clean(transaction),
+    await convex.mutation(api.journal.upsertRecord, {
+      collection: "vaultTransactions",
+      record: clean(transaction),
+      serverSecret: convexSecret(),
     });
     return;
   }
@@ -191,8 +229,10 @@ export async function recordVaultTransaction(
 export async function recordAgentActivity(activity: AgentActivity): Promise<void> {
   const convex = getConvexClient();
   if (convex) {
-    await convex.mutation(api.journal.upsertAgentActivity, {
-      activity: clean(activity),
+    await convex.mutation(api.journal.upsertRecord, {
+      collection: "agentActivity",
+      record: clean(activity),
+      serverSecret: convexSecret(),
     });
     return;
   }
@@ -208,8 +248,10 @@ export async function recordAgentActivity(activity: AgentActivity): Promise<void
 export async function recordDeclinedCharge(charge: Charge): Promise<void> {
   const convex = getConvexClient();
   if (convex) {
-    await convex.mutation(api.journal.upsertDeclinedCharge, {
-      charge: clean(charge),
+    await convex.mutation(api.journal.upsertRecord, {
+      collection: "declinedCharges",
+      record: clean(charge),
+      serverSecret: convexSecret(),
     });
     return;
   }
@@ -227,8 +269,10 @@ export async function upsertPendingApproval(
 ): Promise<void> {
   const convex = getConvexClient();
   if (convex) {
-    await convex.mutation(api.journal.upsertPendingApproval, {
-      approval: clean(approval),
+    await convex.mutation(api.journal.upsertRecord, {
+      collection: "pendingApprovals",
+      record: clean(approval),
+      serverSecret: convexSecret(),
     });
     return;
   }
@@ -254,7 +298,11 @@ export async function findPendingApproval(
 export async function removePendingApproval(activityId: string): Promise<void> {
   const convex = getConvexClient();
   if (convex) {
-    await convex.mutation(api.journal.removePendingApproval, { id: activityId });
+    await convex.mutation(api.journal.deleteRecord, {
+      collection: "pendingApprovals",
+      id: activityId,
+      serverSecret: convexSecret(),
+    });
     return;
   }
   updateJournalFile((journal) => {
@@ -267,8 +315,10 @@ export async function removePendingApproval(activityId: string): Promise<void> {
 export async function upsertOperation(operation: OperationRecord): Promise<void> {
   const convex = getConvexClient();
   if (convex) {
-    await convex.mutation(api.journal.upsertOperation, {
-      operation: clean(operation),
+    await convex.mutation(api.journal.upsertRecord, {
+      collection: "operations",
+      record: clean(operation),
+      serverSecret: convexSecret(),
     });
     return;
   }
@@ -290,6 +340,7 @@ export async function updateOperation(
     const next = await convex.mutation(api.journal.updateOperation, {
       id,
       patch: clean(patch),
+      serverSecret: convexSecret(),
     });
     return (next as OperationRecord | null) ?? null;
   }
@@ -332,8 +383,10 @@ export async function recordWebhookEndpoint(
 ): Promise<void> {
   const convex = getConvexClient();
   if (convex) {
-    await convex.mutation(api.journal.upsertWebhook, {
-      endpoint: clean(endpoint),
+    await convex.mutation(api.journal.upsertRecord, {
+      collection: "webhooks",
+      record: clean(endpoint),
+      serverSecret: convexSecret(),
     });
     return;
   }
@@ -345,7 +398,11 @@ export async function recordWebhookEndpoint(
 export async function removeWebhookEndpoint(id: string): Promise<void> {
   const convex = getConvexClient();
   if (convex) {
-    await convex.mutation(api.journal.removeWebhook, { id });
+    await convex.mutation(api.journal.deleteRecord, {
+      collection: "webhooks",
+      id,
+      serverSecret: convexSecret(),
+    });
     return;
   }
   updateJournalFile((journal) => {
@@ -360,6 +417,7 @@ export async function recordWebhookDelivery(
   if (convex) {
     await convex.mutation(api.journal.upsertWebhookDelivery, {
       delivery: clean(delivery),
+      serverSecret: convexSecret(),
     });
     return;
   }
@@ -370,4 +428,146 @@ export async function recordWebhookDelivery(
       DELIVERY_LIMIT,
     );
   });
+}
+
+export async function enqueueConvexWebhookDeliveries(input: {
+  event: string;
+  eventId: string;
+  payload: unknown;
+  dedupeKey?: string;
+  deliveries: Array<{ deliveryId: string; endpointId: string }>;
+}): Promise<WebhookDelivery[]> {
+  const convex = getConvexClient();
+  if (!convex) {
+    throw new Error("Convex is not configured for durable webhook delivery.");
+  }
+  const created = await convex.mutation(api.webhooks.enqueue, {
+    event: input.event,
+    eventId: input.eventId,
+    payload: clean(input.payload),
+    ...(input.dedupeKey ? { dedupeKey: input.dedupeKey } : {}),
+    deliveries: input.deliveries,
+    serverSecret: convexSecret(),
+  });
+  return created as WebhookDelivery[];
+}
+
+export async function retryQueuedWebhookDelivery(
+  deliveryId: string,
+): Promise<WebhookDelivery | null> {
+  const convex = getConvexClient();
+  if (!convex) return null;
+  const updated = await convex.mutation(api.webhooks.retry, {
+    deliveryId,
+    serverSecret: convexSecret(),
+  });
+  return (updated as WebhookDelivery | null) ?? null;
+}
+
+export async function listStoredApiKeyMetadata(): Promise<StoredApiKeyMetadata[]> {
+  const convex = getConvexClient();
+  if (convex) {
+    const rows = await convex.query(api.apiKeys.list, {
+      serverSecret: convexSecret(),
+    });
+    return rows as StoredApiKeyMetadata[];
+  }
+  return readJournalFile().apiKeys.map(({ secretHash: _secretHash, ...key }) => key);
+}
+
+export async function findStoredApiKeyByHash(
+  secretHash: string,
+): Promise<StoredApiKeyMetadata | null> {
+  const convex = getConvexClient();
+  if (convex) {
+    const row = await convex.query(api.apiKeys.findByHash, {
+      secretHash,
+      serverSecret: convexSecret(),
+    });
+    return (row as StoredApiKeyMetadata | null) ?? null;
+  }
+  const row = readJournalFile().apiKeys.find((key) => key.secretHash === secretHash);
+  if (!row) return null;
+  const { secretHash: _secretHash, ...metadata } = row;
+  return metadata;
+}
+
+export async function insertStoredApiKey(record: StoredApiKeyRecord): Promise<StoredApiKeyRecord> {
+  const convex = getConvexClient();
+  if (convex) {
+    const created = await convex.mutation(api.apiKeys.create, {
+      keyId: record.id,
+      merchantId: record.merchantId,
+      label: record.label,
+      scopes: record.scopes,
+      secretHash: record.secretHash,
+      keyHint: record.keyHint,
+      createdBy: record.createdBy,
+      createdAt: record.createdAt,
+      serverSecret: convexSecret(),
+    });
+    return created as StoredApiKeyRecord;
+  }
+  updateJournalFile((journal) => {
+    journal.apiKeys = upsertFront(journal.apiKeys, record, WEBHOOK_LIMIT);
+  });
+  return record;
+}
+
+export async function revokeStoredApiKey(
+  keyId: string,
+): Promise<StoredApiKeyMetadata | null> {
+  const convex = getConvexClient();
+  if (convex) {
+    const row = await convex.mutation(api.apiKeys.revoke, {
+      keyId,
+      serverSecret: convexSecret(),
+    });
+    return (row as StoredApiKeyMetadata | null) ?? null;
+  }
+  return updateJournalFile((journal) => {
+    const existing = journal.apiKeys.find((key) => key.id === keyId);
+    if (!existing) return null;
+    existing.active = false;
+    existing.revokedAt = new Date().toISOString();
+    const { secretHash: _secretHash, ...metadata } = existing;
+    return metadata;
+  });
+}
+
+export async function readLatestAutomationRun(
+  kind = "settlement",
+): Promise<AutomationRun | null> {
+  const convex = getConvexClient();
+  if (!convex) return null;
+  const row = await convex.query(api.automation.latest, {
+    kind,
+    serverSecret: convexSecret(),
+  });
+  return (row as AutomationRun | null) ?? null;
+}
+
+export async function resetJournal(
+  options: { includeApiKeys?: boolean } = {},
+): Promise<{ storage: "convex" | "file"; apiKeysDeleted: number }> {
+  const convex = getConvexClient();
+  if (convex) {
+    const result = (await convex.mutation(api.journal.resetDemo, {
+      serverSecret: convexSecret(),
+      includeApiKeys: options.includeApiKeys === true,
+    })) as { apiKeysDeleted?: number };
+    return { storage: "convex", apiKeysDeleted: result.apiKeysDeleted ?? 0 };
+  }
+  const file = journalFile();
+  if (!fs.existsSync(file)) {
+    return { storage: "file", apiKeysDeleted: 0 };
+  }
+  if (options.includeApiKeys) {
+    const count = readJournalFile().apiKeys.length;
+    fs.rmSync(file, { force: true });
+    return { storage: "file", apiKeysDeleted: count };
+  }
+  const preserved = readJournalFile().apiKeys;
+  writeJournalFile({ ...emptyJournal(), apiKeys: preserved });
+  return { storage: "file", apiKeysDeleted: 0 };
 }

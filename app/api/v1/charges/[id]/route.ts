@@ -11,7 +11,7 @@ export async function GET(
 ) {
   const { id } = await params;
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "charges:read");
+    const identity = await authorizeMerchant(request, "charges:read");
     const result = await getChargeById(id);
     if (
       identity.merchantId &&

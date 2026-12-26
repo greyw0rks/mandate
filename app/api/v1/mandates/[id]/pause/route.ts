@@ -9,7 +9,7 @@ export async function POST(
 ) {
   const { id } = await params;
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "mandates:write");
+    const identity = await authorizeMerchant(request, "mandates:write");
     const current = await getMandateById(id);
     assertMerchantAccess(identity, current.mandate.merchantId);
     const result = await pauseMandate(id);

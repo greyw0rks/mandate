@@ -8,7 +8,7 @@ export async function POST(
 ) {
   const { id } = await params;
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "webhooks:write");
+    const identity = await authorizeMerchant(request, "webhooks:write");
     const delivery = await sendTestWebhook(id, identity.merchantId);
     return { ok: true as const, delivery };
   });

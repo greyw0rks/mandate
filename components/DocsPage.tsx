@@ -44,6 +44,7 @@ const API_ROWS = [
   ["GET", "/api/v1/settlements", "List settlement batches"],
   ["POST", "/api/v1/settlements/claim", "Claim merchant funds independently"],
   ["POST", "/api/v1/settlements/batch", "Settle multiple merchants (operator only)"],
+  ["GET", "/api/v1/settlements/automation", "Read scheduled settlement status and last run"],
   ["GET, POST", "/api/v1/agents", "List or register a capped agent"],
   ["GET", "/api/v1/agents/:id/budget", "Retrieve remaining agent budget"],
   ["POST", "/api/v1/agents/:id/purchase", "Submit an agent purchase request"],
@@ -55,6 +56,9 @@ const API_ROWS = [
   ["DELETE", "/api/v1/webhooks/:id", "Remove a webhook endpoint"],
   ["POST", "/api/v1/webhooks/:id/test", "Deliver a signed test event"],
   ["GET", "/api/v1/webhooks/deliveries", "Inspect recent webhook deliveries"],
+  ["POST", "/api/v1/webhooks/deliveries/:id/retry", "Re-queue a failed delivery (operator key or same-origin)"],
+  ["GET, POST", "/api/v1/keys", "List or create hashed managed API keys (operator only)"],
+  ["DELETE", "/api/v1/keys/:id", "Revoke a managed API key (operator only)"],
   ["GET, POST", "/api/v1/vault", "Read the vault or deposit/withdraw customer funds (write is operator only)"],
   ["GET", "/api/v1/chain/status", "Read live chain status and the accounting invariant"],
   ["GET", "/api/v1/chain/snapshot", "Read the full contract snapshot"],
@@ -72,6 +76,7 @@ const EVENTS = [
   "charge.declined",
   "settlement.completed",
   "agent.budget_exceeded",
+  "webhook.test",
 ];
 
 const CONTRACT_FUNCTIONS = [
@@ -173,7 +178,15 @@ export function DocsPage() {
                 <span>1</span>
                 <div>
                   <h3>Configure a scoped key</h3>
-                  <pre><code>{`# Server-side environment, never shipped to the browser
+                  <p>
+                    Create a hashed key from the <Link href="/developers">developer console</Link>{" "}
+                    (operator session), or provision one server-side. Managed keys are stored as
+                    SHA-256 hashes in Convex and shown once; secrets never ship to the browser.
+                  </p>
+                  <pre><code>{`# Option A — managed key from the developer console
+MANDATE_API_KEY=mdt_live_…   # shown once on creation
+
+# Option B — server-side environment key
 MANDATE_API_KEYS='[{"key":"mdt_live_…","merchantId":"reel","label":"ReelRank integration"}]'`}</code></pre>
                 </div>
               </div>
@@ -181,7 +194,8 @@ MANDATE_API_KEYS='[{"key":"mdt_live_…","merchantId":"reel","label":"ReelRank i
                 <span>2</span>
                 <div>
                   <h3>Create a mandate</h3>
-                  <pre><code>{`const response = await fetch("/api/v1/mandates", {
+                  <pre><code>{`// Or use @mandate/sdk + @mandate/checkout from packages/*
+const response = await fetch("/api/v1/mandates", {
   method: "POST",
   headers: {
     Authorization: \`Bearer \${process.env.MANDATE_API_KEY}\`,
@@ -292,10 +306,11 @@ MANDATE_API_KEYS='[{"key":"mdt_live_…","merchantId":"reel","label":"ReelRank i
             <h3>Authentication</h3>
             <p>
               Merchant integrations authenticate with a scoped key in the{" "}
-              <code>Authorization</code> header. Keys are configured server-side through{" "}
-              <code>MANDATE_API_KEYS</code> (or the single-key <code>MANDATE_API_KEY</code>) and
-              never ship to the browser. The bundled dashboard calls the same routes as a
-              same-origin operator session.
+              <code>Authorization</code> header. Keys can be created and revoked from the
+              same-origin operator console (<code>/api/v1/keys</code>), which stores only SHA-256
+              hashes in Convex, or supplied server-side through <code>MANDATE_API_KEYS</code> (or
+              the single-key <code>MANDATE_API_KEY</code>). Secrets never ship to the browser. The
+              bundled dashboard calls the same routes as a same-origin operator session.
             </p>
             <pre className="docs-code-block"><code>{`curl -s https://your-mandate-host/api/v1/me \
   -H "Authorization: Bearer $MANDATE_API_KEY"
@@ -391,7 +406,8 @@ if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(digest))) {
               <li><Check size={14} /> Verify the signature over the raw request body.</li>
               <li><Check size={14} /> Reject timestamps outside your tolerance window.</li>
               <li><Check size={14} /> Deduplicate by event ID; retries keep the same ID.</li>
-              <li><Check size={14} /> Retry failed deliveries with exponential backoff.</li>
+              <li><Check size={14} /> Deliveries are queued in Convex: up to 6 attempts on 5xx, 408, 429 or timeout, with exponential backoff and a manual retry endpoint.</li>
+              <li><Check size={14} /> Verify with <code>verifyMandateWebhook</code> from <code>@mandate/sdk</code>.</li>
             </ul>
           </section>
 
@@ -507,9 +523,10 @@ if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(digest))) {
                 <h3>Testnet and demo limits</h3>
                 <ul>
                   <li>Only Stellar testnet assets are used; no real funds move.</li>
-                  <li>Server-held testnet actor keys sign testnet transactions and are not a production custody model.</li>
-                  <li>Contract state lives on testnet; tx hashes and pending approvals are also persisted in the Convex-backed server journal.</li>
-                  <li>API keys are configured server-side in <code>MANDATE_API_KEYS</code>; there is no hosted key-management console. Webhook endpoints and deliveries persist in the Convex-backed server journal.</li>
+                  <li>Server-held testnet actor keys sign by default. Set <code>MANDATE_SIGNER_URL</code> to sign through an external signing service, or opt into mainnet explicitly with <code>STELLAR_NETWORK=public</code> and <code>MANDATE_ALLOW_MAINNET=true</code>.</li>
+                  <li>Contract state lives on testnet; tx hashes, pending approvals, webhook deliveries, managed keys and settlement runs persist in normalized Convex tables.</li>
+                  <li>Managed API keys are created in the developer console and stored as hashes; environment keys remain operator-provisioned. Webhooks use a durable Convex retry queue, and act as best-effort delivery with no dead-letter store.</li>
+                  <li>Convex schedules settlement every 15 minutes via a secret-protected maintenance endpoint; operator batch and merchant claim controls remain available.</li>
                   <li>If live mode is unconfigured, state persists only in this browser&apos;s localStorage.</li>
                   <li>Revoking a mandate does not cancel a merchant&apos;s service automatically.</li>
                 </ul>

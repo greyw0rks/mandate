@@ -6,7 +6,7 @@ import { emitWebhookEvent } from "@/lib/stellar/webhooks";
 
 export async function POST(request: Request) {
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "settlements:write");
+    const identity = await authorizeMerchant(request, "settlements:write");
     const input = await parseJson<{ merchantId?: string }>(request);
     let merchantId = typeof input.merchantId === "string" ? input.merchantId : "";
     if (identity.merchantId) {

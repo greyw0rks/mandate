@@ -1505,6 +1505,47 @@ input:focus-visible + .switch {
   white-space: nowrap;
 }
 
+.explorer-automation-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(12, 13, 12, 0.34);
+  color: rgba(252, 253, 247, 0.72);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.explorer-automation-strip strong {
+  font-size: 11px;
+  font-weight: 600;
+  color: #eef5e2;
+}
+
+.explorer-automation-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(252, 253, 247, 0.32);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+  flex: none;
+}
+
+.explorer-automation-dot.is-on {
+  background: var(--lime);
+  box-shadow: 0 0 0 3px rgba(162, 206, 115, 0.16);
+}
+
+.explorer-automation-last {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: rgba(252, 253, 247, 0.56);
+}
+
 .shell-notice {
   margin-bottom: 16px;
 }
@@ -13276,6 +13317,166 @@ body.modal-open {
 .dev-permission-grid .toggle-row small {
   font-size: 9.5px;
   line-height: 1.35;
+}
+
+.dev-keys-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dev-keys-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dev-keys-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.dev-keys-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dev-keys-row strong {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #e9f2dc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dev-keys-row small {
+  font-size: 9px;
+  color: rgba(252, 253, 247, 0.48);
+  word-break: break-word;
+}
+
+.dev-keys-lock {
+  font-size: 9px;
+  color: rgba(252, 253, 247, 0.4);
+  white-space: nowrap;
+}
+
+.dev-key-create {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.dev-key-create-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.dev-key-create-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dev-key-create-row label > span {
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(252, 253, 247, 0.46);
+}
+
+.dev-key-create-row input,
+.dev-key-create-row select {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
+  color: #f2f7e8;
+  font-size: 10.5px;
+}
+
+.dev-scope-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dev-scope-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+  cursor: pointer;
+}
+
+.dev-scope-option input {
+  accent-color: var(--lime);
+  width: 11px;
+  height: 11px;
+}
+
+.dev-scope-option code {
+  font-size: 8.5px;
+  color: #cfe0b5;
+}
+
+.dev-key-create-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.dev-key-create-actions small {
+  font-size: 9px;
+  color: rgba(252, 253, 247, 0.42);
+}
+
+.dev-key-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(162, 206, 115, 0.28);
+  background: rgba(162, 206, 115, 0.08);
+}
+
+.dev-key-reveal span {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #cfe4af;
+}
+
+.dev-key-reveal code {
+  font-size: 10px;
+  color: #e9f5d6;
+  word-break: break-all;
+  user-select: all;
 }
 
 .dev-test-panel > p {

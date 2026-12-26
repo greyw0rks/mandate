@@ -18,26 +18,37 @@ stack is smaller and keeps the parts that carry the product:
 | Motion | Motion / Three.js | CSS transitions and inline SVG (`components/PaymentCredential.tsx`) | The payment credential is an inline SVG; the film (separate repo) used Three.js for its credential shot. |
 | Data viz | D3 / Visx | Inline SVG/CSS bars and the utilisation ring | Only two charts are shown; no charting dependency needed. |
 | State | Zustand / TanStack Query | React context (`lib/store.tsx`) | Single provider with live/demo hydration; snapshot reads are simple fetches. |
-| Backend | Fastify / PostgreSQL / Prisma | Next.js route handlers + Convex journal + `localStorage` fallback | No separate server to deploy; Convex persists supplemental state; the contract is the authoritative ledger. |
+| Backend | Fastify / PostgreSQL / Prisma | Next.js route handlers + Convex normalized tables + `localStorage` fallback | No separate server to deploy; Convex persists supplemental state, webhooks, keys and automation runs; the contract is the authoritative ledger. |
 | Chain | Soroban + Stellar SDK | Soroban contract (`contracts/src/lib.rs`) + `@stellar/stellar-sdk` 17.4 on Stellar testnet | As requested, integrated live. |
-| SDK packages | `@mandate/sdk`, `@mandate/checkout`, `@mandate/react`, `@mandate/agent`, `@mandate/mcp` | **Not implemented.** REST integration surface: `/api/v1/*`, the `/developers` developer console, curl and webhook examples in README and `/docs`. | Time went to the enforced contract path, the API and the live demo; the REST API is usable without a package. |
+| SDK packages | `@mandate/sdk`, `@mandate/checkout`, `@mandate/react`, `@mandate/agent`, `@mandate/mcp` | **Implemented in-repo** under `packages/*` as npm workspaces, with tests for the SDK/checkout/agent surfaces and a stdio MCP server. They are not yet published to the public npm registry. | Closes the integration-surface gap without adding a publish pipeline during the hackathon. |
 
-## Persistence: Convex journal
+## Persistence: normalized Convex tables
 
 - Soroban contract state is authoritative for balances, mandates, charges, agents,
   settlements and the accounting invariant.
-- Supplemental records (transaction-hash map, vault history, declined charges, agent
-  activity, pending approvals, webhook endpoints and delivery attempts) live in a single
-  Convex document (`convex/journal.ts`, singleton `"live"`), introduced on 2026-12-24.
+- Supplemental records live in normalized Convex tables (`convex/schema.ts`): `kv`
+  (transaction hashes), `records` (vault history, agent activity, pending approvals,
+  declined charges, operations, webhook endpoints), `webhookDeliveries`, `apiKeys` and
+  `automationRuns`. The legacy `journal` singleton remains only for one-shot migration via
+  `migrateLegacy` (or `node scripts/migrate-journal-to-convex.mjs --legacy`).
 - Without `CONVEX_URL` (offline development), the same journal is stored in
   `.mandate-live-state.json` (mode `600`, gitignored) or `MANDATE_JOURNAL_FILE`. The file
   fallback is suitable for a single server process only.
-- Trade-off: a singleton document is simple and enough for a testnet demo, but it is not a
-  multi-tenant production data model.
+- Trade-off: normalized tables avoid a single-document hot spot, but the deployment is
+  still a shared single-tenant demo store, not a multi-tenant production data model.
+- `MANDATE_CONVEX_SECRET` guards journal, key and webhook mutations server-side. Webhook
+  endpoint secrets are read only by the internal delivery action and are redacted from
+  list snapshots.
+- Off-chain reset: `npm run demo:reset` clears normalized journal tables, deliveries and
+  automation runs while preserving managed keys by default (`--include-keys` removes
+  them). On-chain contract state still requires `node scripts/deploy-testnet.mjs --redeploy`.
 
-## API keys: server-configured, no hosted console
+## API keys: managed console plus environment keys
 
-- Keys are provisioned by the operator through `MANDATE_API_KEYS` (JSON array or compact
+- Operators can create and revoke scoped keys from the same-origin developer console
+  (`GET/POST /api/v1/keys`, `DELETE /api/v1/keys/:id`). Managed keys are `mdt_live_…`
+  secrets shown once, stored as SHA-256 hashes in Convex, and checked for `active`.
+- Environment keys remain supported through `MANDATE_API_KEYS` (JSON array or compact
   `key:merchant:scopes` list) or the single `MANDATE_API_KEY` / `MANDATE_API_MERCHANT` pair.
 - A key without an explicit `scopes` array receives the merchant default set
   (`charges:write`, `charges:read`, `mandates:read`, `activations:write`,
@@ -48,24 +59,35 @@ stack is smaller and keeps the parts that carry the product:
 - Customer-side actions (`POST /api/v1/vault`, `POST /api/v1/settlements/batch`,
   agent approve/decline/revoke) are operator-only and return `403 operator_only` to merchant
   keys.
-- No self-service key-management console exists. That remains a deliberate cut.
+- There is no per-user account system or API billing; the console is operator-only.
 
 ## Signing model
 
-- The server holds testnet-only actor keys (admin, customer, merchant callers and payout
+- By default the server holds actor keys (admin, customer, merchant callers and payout
   accounts) generated by `scripts/deploy-testnet.mjs`. The browser never receives them.
+- Setting `MANDATE_SIGNER_URL` switches to remote signing: the app posts the unsigned
+  transaction XDR and network passphrase to an external signer and verifies the returned
+  transaction hash before submission. `MANDATE_SIGNER_TOKEN` adds bearer auth.
+- The network defaults to testnet. Mainnet requires `STELLAR_NETWORK=public`,
+  `MANDATE_ALLOW_MAINNET=true`, an HTTPS non-localhost RPC URL and the mainnet USDC SAC;
+  it is implemented as a guardrail, not an operated production deployment.
 - This is a demo convenience so a judge can run the whole journey without a wallet. It is
   **not** production custody or key management; a production version would move customer
   signing to the user's wallet.
 
 ## Settlement and webhooks
 
-- Settlement is manual: the operator triggers a batch payout or a merchant claims its own
-  entitlement. There is no scheduler; the film discloses this ("manual batch settlement on
-  Stellar testnet").
+- Convex runs a cron every 15 minutes (`convex/crons.ts` -> `convex/settlement.ts`) that
+  calls the secret-protected `POST /api/v1/maintenance/settlement` route and records each
+  run in `automationRuns`. The Settlement Explorer shows automation status and the last
+  run; operators can still trigger a batch manually and merchants can claim independently.
+  Automation can be disabled with `MANDATE_AUTO_SETTLE_ENABLED=false`.
 - Webhooks deliver events with `X-Mandate-*` headers and an HMAC-SHA256 signature over
-  `${timestamp}.${rawBody}`. Delivery retries once on 5xx/timeout and records attempts in
-  the journal. It is best-effort, not a durable delivery queue.
+  `${timestamp}.${rawBody}`. With Convex enabled, deliveries are queued in
+  `webhookDeliveries` and processed by an action with up to 6 attempts on
+  5xx/408/429/timeout and exponential backoff (30s, 2m, 10m, 30m, 2h). The manual retry
+  endpoint re-queues a failed delivery. There is no dead-letter store, so delivery remains
+  best-effort under prolonged receiver outages.
 
 ## Failure-handling decisions
 
@@ -105,12 +127,13 @@ stack is smaller and keeps the parts that carry the product:
 
 ## Explicit exclusions
 
-- Stellar mainnet, real USDC, real custody or audited production use.
-- Hosted developer console / self-service API keys.
-- SDK packages and MCP server.
-- Scheduled or automatic settlement payouts.
+- Operated Stellar mainnet deployment, real USDC, real custody or audited production use
+  (mainnet exists only behind explicit opt-in guardrails and is untested).
+- Per-user self-service accounts, API billing or a hosted key portal for end users.
+- Published npm releases of the `@mandate/*` packages (implemented in-repo only).
+- A dead-letter queue or automatic replay dashboard for webhooks.
 - User accounts, login, emails or notifications.
-- Multi-tenant Convex schema (the journal is a singleton demo document).
+- Multi-tenant Convex isolation (the deployment is one shared demo store).
 
 ## Prior work and provenance
 
@@ -128,10 +151,13 @@ stack is smaller and keeps the parts that carry the product:
 
 ## Known limitations and next experiments
 
-- Server-held signing keys instead of wallet signing.
-- Single-instance journal semantics for the file fallback; Convex singleton for production
-  demo.
-- Webhook delivery is best-effort (one retry, no dead-letter queue).
+- Server-held signing keys by default; remote signer support exists, but wallet signing is
+  not implemented.
+- Single-instance journal semantics for the file fallback; normalized Convex tables behind
+  one shared deployment in production.
+- Webhook delivery retries are durable in Convex but there is no dead-letter store.
+- The deployed contract ledger is shared and mutable; off-chain reset is scripted, on-chain
+  reset requires a fresh deploy.
 - No independent usability test yet (see `docs/evidence.md` §7).
 - No automated colour-contrast audit; keyboard focus, reduced motion and viewport overflow
   are covered by `docs/evidence/ui-audit.mjs`.

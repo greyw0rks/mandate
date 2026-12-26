@@ -5,6 +5,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { api } from "../convex/_generated/api.js";
 
 const root = process.cwd();
+const useLegacy = process.argv.includes("--legacy");
 
 function readEnvFile(file) {
   if (!fs.existsSync(file)) return {};
@@ -36,16 +37,22 @@ if (!url) {
   console.error("CONVEX_URL or NEXT_PUBLIC_CONVEX_URL is required.");
   process.exit(1);
 }
+const serverSecret = env.MANDATE_CONVEX_SECRET?.trim() || undefined;
 const journalFile =
   env.MANDATE_JOURNAL_FILE?.trim() || path.join(root, ".mandate-live-state.json");
-if (!fs.existsSync(journalFile)) {
-  console.error(`No journal file at ${journalFile}. Nothing to migrate.`);
-  process.exit(1);
-}
-const journal = JSON.parse(fs.readFileSync(journalFile, "utf8"));
 const client = new ConvexHttpClient(url);
-await client.mutation(api.journal.replace, { journal });
-const stored = await client.query(api.journal.get, {});
+
+if (!useLegacy && fs.existsSync(journalFile)) {
+  const journal = JSON.parse(fs.readFileSync(journalFile, "utf8"));
+  await client.mutation(api.journal.replace, { journal, serverSecret });
+} else {
+  const result = await client.mutation(api.journal.migrateLegacy, { serverSecret });
+  console.log(JSON.stringify({ deployment: url, mode: "legacy", ...result }, null, 2));
+  if (!result?.migrated) process.exit(result?.reason === "no_legacy_journal" ? 0 : 1);
+  process.exit(0);
+}
+
+const stored = await client.query(api.journal.snapshot, { serverSecret });
 if (!stored) {
   console.error("Convex journal was not written.");
   process.exit(1);
@@ -54,6 +61,7 @@ console.log(
   JSON.stringify(
     {
       deployment: url,
+      mode: "file",
       txHashes: Object.keys(stored.txHashes ?? {}).length,
       vaultTransactions: stored.vaultTransactions?.length ?? 0,
       agentActivity: stored.agentActivity?.length ?? 0,

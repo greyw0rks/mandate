@@ -14,6 +14,7 @@ import {
   Globe2,
   KeyRound,
   Network,
+  Plus,
   Play,
   RefreshCw,
   Send,
@@ -22,12 +23,18 @@ import {
   Terminal,
   Webhook,
   XCircle,
+  Trash2,
 } from "lucide-react";
 import { AppShell, DEVELOPER_NAV } from "./AppShell";
 import { DeveloperCode } from "./DeveloperCode";
 import { useMandate } from "@/lib/store";
 import { dateTime, money, shortHash } from "@/lib/format";
-import type { ChargeResult, WebhookDelivery, WebhookEndpoint } from "@/lib/types";
+import type {
+  ApiKeySummary,
+  ChargeResult,
+  WebhookDelivery,
+  WebhookEndpoint,
+} from "@/lib/types";
 
 const ENDPOINTS = [
   ["GET", "/api/v1/me", "Resolve key identity and scopes", "any"],
@@ -52,6 +59,11 @@ const ENDPOINTS = [
   ["DELETE", "/api/v1/webhooks/:id", "Remove a webhook endpoint", "webhooks:write"],
   ["POST", "/api/v1/webhooks/:id/test", "Deliver a signed test event", "webhooks:write"],
   ["GET", "/api/v1/webhooks/deliveries", "Inspect webhook deliveries", "webhooks:read"],
+  ["POST", "/api/v1/webhooks/deliveries/:id/retry", "Re-queue a failed delivery", "webhooks:write"],
+  ["GET", "/api/v1/keys", "List managed API keys", "operator"],
+  ["POST", "/api/v1/keys", "Create a scoped API key", "operator"],
+  ["DELETE", "/api/v1/keys/:id", "Revoke a managed API key", "operator"],
+  ["GET", "/api/v1/settlements/automation", "Read automated settlement status", "settlements:read"],
   ["POST", "/api/v1/vault", "Deposit or withdraw customer funds", "operator"],
 ];
 
@@ -67,6 +79,32 @@ const WEBHOOK_EVENTS = [
   "charge.declined",
   "settlement.completed",
   "agent.budget_exceeded",
+  "webhook.test",
+];
+
+const API_SCOPES = [
+  "charges:write",
+  "charges:read",
+  "mandates:read",
+  "mandates:write",
+  "activations:write",
+  "settlements:read",
+  "settlements:write",
+  "webhooks:read",
+  "webhooks:write",
+  "agents:read",
+  "agents:write",
+];
+
+const MERCHANT_DEFAULT_SCOPES = [
+  "charges:write",
+  "charges:read",
+  "mandates:read",
+  "activations:write",
+  "settlements:read",
+  "settlements:write",
+  "webhooks:read",
+  "webhooks:write",
 ];
 
 const PACKAGES = [
@@ -111,6 +149,14 @@ export function DeveloperClient() {
   const [webhookNotice, setWebhookNotice] = useState("");
   const [testResult, setTestResult] = useState<ChargeResult | null>(null);
   const [runningTest, setRunningTest] = useState(false);
+  const [apiKeys, setApiKeys] = useState<ApiKeySummary[]>([]);
+  const [keyBusy, setKeyBusy] = useState(false);
+  const [keyError, setKeyError] = useState("");
+  const [keyNotice, setKeyNotice] = useState("");
+  const [newKeySecret, setNewKeySecret] = useState("");
+  const [newKeyMerchant, setNewKeyMerchant] = useState("reel");
+  const [newKeyLabel, setNewKeyLabel] = useState("");
+  const [newKeyScopes, setNewKeyScopes] = useState<string[]>([...MERCHANT_DEFAULT_SCOPES]);
 
   const keyHint = identity?.keyHint ?? (identity?.type === "operator" ? "same-origin operator session" : "No active key");
 
@@ -171,10 +217,11 @@ export function DeveloperClient() {
 
   const refreshWebhooks = useCallback(async () => {
     try {
-      const [meResponse, endpointResponse, deliveryResponse] = await Promise.all([
+      const [meResponse, endpointResponse, deliveryResponse, keyResponse] = await Promise.all([
         fetch("/api/v1/me", { cache: "no-store" }),
         fetch("/api/v1/webhooks", { cache: "no-store" }),
         fetch("/api/v1/webhooks/deliveries?limit=20", { cache: "no-store" }),
+        fetch("/api/v1/keys", { cache: "no-store" }),
       ]);
       if (meResponse.ok) {
         const payload = (await meResponse.json()) as IdentityResponse & {
@@ -184,7 +231,7 @@ export function DeveloperClient() {
         if (payload.webhookSigning?.payload) setSigningPayload(payload.webhookSigning.payload);
         setIdentityError("");
       } else {
-        setIdentityError("No API key session found. Configure MANDATE_API_KEYS on the server.");
+        setIdentityError("No API key session found. Create a managed key below or send a configured Bearer key.");
       }
       if (endpointResponse.ok) {
         const payload = (await endpointResponse.json()) as { endpoints?: WebhookEndpoint[] };
@@ -193,6 +240,10 @@ export function DeveloperClient() {
       if (deliveryResponse.ok) {
         const payload = (await deliveryResponse.json()) as { deliveries?: WebhookDelivery[] };
         setWebhookDeliveries(payload.deliveries ?? []);
+      }
+      if (keyResponse.ok) {
+        const payload = (await keyResponse.json()) as { keys?: ApiKeySummary[] };
+        setApiKeys(payload.keys ?? []);
       }
     } catch {
       // The developer console stays usable when the API is unreachable.
@@ -248,13 +299,88 @@ export function DeveloperClient() {
       setWebhookNotice(
         payload.delivery?.status === "delivered"
           ? "Signed test event delivered."
-          : `Test delivery failed: ${payload.delivery?.error ?? "no response"}.`,
+          : payload.delivery?.status === "pending"
+            ? "Test event queued for delivery. Retries are automatic."
+            : `Test delivery failed: ${payload.delivery?.error ?? "no response"}.`,
       );
       await refreshWebhooks();
     } catch (error) {
       setWebhookError(error instanceof Error ? error.message : "The test delivery failed.");
     } finally {
       setWebhookBusy(false);
+    }
+  };
+
+  const retryDelivery = async (id: string) => {
+    setWebhookBusy(true);
+    setWebhookError("");
+    try {
+      const response = await fetch(`/api/v1/webhooks/deliveries/${id}/retry`, {
+        method: "POST",
+      });
+      const payload = (await response.json()) as { error?: { message?: string } };
+      if (!response.ok) {
+        throw new Error(payload.error?.message ?? "The delivery could not be retried.");
+      }
+      setWebhookNotice("Delivery re-queued for another attempt.");
+      await refreshWebhooks();
+    } catch (error) {
+      setWebhookError(error instanceof Error ? error.message : "The delivery could not be retried.");
+    } finally {
+      setWebhookBusy(false);
+    }
+  };
+
+  const createManagedKey = async () => {
+    setKeyBusy(true);
+    setKeyError("");
+    setKeyNotice("");
+    setNewKeySecret("");
+    try {
+      const response = await fetch("/api/v1/keys", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          merchantId: newKeyMerchant,
+          label: newKeyLabel,
+          scopes: newKeyScopes,
+        }),
+      });
+      const payload = (await response.json()) as {
+        key?: string;
+        apiKey?: ApiKeySummary;
+        error?: { message?: string };
+      };
+      if (!response.ok || !payload.key || !payload.apiKey) {
+        throw new Error(payload.error?.message ?? "The API key could not be created.");
+      }
+      setNewKeySecret(payload.key);
+      setKeyNotice(`Key ${payload.apiKey.id} created. Copy the secret now; it is stored hashed.`);
+      setNewKeyLabel("");
+      await refreshWebhooks();
+    } catch (error) {
+      setKeyError(error instanceof Error ? error.message : "The API key could not be created.");
+    } finally {
+      setKeyBusy(false);
+    }
+  };
+
+  const revokeManagedKey = async (id: string) => {
+    setKeyBusy(true);
+    setKeyError("");
+    setKeyNotice("");
+    try {
+      const response = await fetch(`/api/v1/keys/${id}`, { method: "DELETE" });
+      const payload = (await response.json()) as { error?: { message?: string } };
+      if (!response.ok) {
+        throw new Error(payload.error?.message ?? "The API key could not be revoked.");
+      }
+      setKeyNotice(`Key ${id} revoked.`);
+      await refreshWebhooks();
+    } catch (error) {
+      setKeyError(error instanceof Error ? error.message : "The API key could not be revoked.");
+    } finally {
+      setKeyBusy(false);
     }
   };
 
@@ -337,7 +463,7 @@ export function DeveloperClient() {
               <span className="dev-key-meta">
                 {identity
                   ? `${identity.type === "operator" ? "Operator session" : "API key"} · merchant ${identity.merchantId ?? "all"} · ${identity.label}`
-                  : "Add an API key to MANDATE_API_KEYS on the server and retry with Authorization: Bearer <key>."}
+                  : "Create a managed key below or add one to MANDATE_API_KEYS, then send Authorization: Bearer <key>."}
               </span>
             </div>
           </div>
@@ -346,7 +472,7 @@ export function DeveloperClient() {
           <div className="dev-permissions">
             <div className="dev-permissions-head">
               <strong>Scopes on this caller</strong>
-              <small>Configured per key in MANDATE_API_KEYS.</small>
+              <small>Configured per env key or managed key record.</small>
             </div>
             <div className="dev-permission-grid">
               {(identity?.scopes ?? []).map((scope) => (
@@ -361,8 +487,111 @@ export function DeveloperClient() {
               {!identity && (
                 <p className="dev-key-empty">
                   No scopes loaded. The dashboard browses as the demo operator; external integrations
-                  authenticate with a key from <code>MANDATE_API_KEYS</code>.
+                  authenticate with a managed key or an environment key.
                 </p>
+              )}
+            </div>
+          </div>
+
+          <div className="dev-keys-manager">
+            <div className="dev-permissions-head">
+              <strong>Keys on this deployment</strong>
+              <small>Managed secrets are stored hashed in Convex; environment keys stay read-only here.</small>
+            </div>
+            {apiKeys.length > 0 && (
+              <div className="dev-keys-list">
+                {apiKeys.map((key) => (
+                  <div key={key.id} className="dev-keys-row">
+                    <div>
+                      <strong>{key.label}</strong>
+                      <small>
+                        {key.merchantId} · {key.keyHint} · {key.source === "environment" ? "MANDATE_API_KEYS" : key.createdBy}
+                      </small>
+                    </div>
+                    <span className={`status-pill status-pill--${key.active ? "active" : "pending"}`}>
+                      <span className="status-dot" /> {key.active ? "Active" : "Revoked"}
+                    </span>
+                    {key.revocable && key.active ? (
+                      <button
+                        type="button"
+                        className="btn btn-dark-ghost btn-small"
+                        disabled={keyBusy}
+                        onClick={() => void revokeManagedKey(key.id)}
+                      >
+                        <Trash2 size={12} /> Revoke
+                      </button>
+                    ) : (
+                      <span className="dev-keys-lock">
+                        {key.revocable ? "Inactive" : "Env key"}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {apiKeys.length === 0 && (
+              <p className="dev-key-empty">No keys listed yet. Create one below or configure MANDATE_API_KEYS.</p>
+            )}
+
+            <div className="dev-key-create">
+              <div className="dev-key-create-row">
+                <label>
+                  <span>Merchant ID</span>
+                  <select
+                    value={newKeyMerchant}
+                    onChange={(event) => setNewKeyMerchant(event.target.value)}
+                  >
+                    <option value="reel">reel</option>
+                    <option value="quill">quill</option>
+                    <option value="stack">stack</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Label</span>
+                  <input
+                    value={newKeyLabel}
+                    placeholder="ReelRank production billing"
+                    onChange={(event) => setNewKeyLabel(event.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="dev-scope-picker">
+                {API_SCOPES.map((scope) => (
+                  <label key={scope} className="dev-scope-option">
+                    <input
+                      type="checkbox"
+                      checked={newKeyScopes.includes(scope)}
+                      onChange={(event) =>
+                        setNewKeyScopes((current) =>
+                          event.target.checked
+                            ? [...current, scope]
+                            : current.filter((item) => item !== scope),
+                        )
+                      }
+                    />
+                    <code>{scope}</code>
+                  </label>
+                ))}
+              </div>
+              <div className="dev-key-create-actions">
+                <button
+                  type="button"
+                  className="btn btn-lime btn-small"
+                  disabled={keyBusy || newKeyScopes.length === 0}
+                  onClick={() => void createManagedKey()}
+                >
+                  <Plus size={13} /> {keyBusy ? "Working…" : "Create key"}
+                </button>
+                <small>Secrets are shown once and stored as SHA-256 hashes.</small>
+              </div>
+              {newKeySecret && (
+                <div className="dev-key-reveal" role="status">
+                  <span>New API key — copy it now</span>
+                  <code>{newKeySecret}</code>
+                </div>
+              )}
+              {(keyError || keyNotice) && (
+                <p className="dev-key-error" role="status">{keyError || keyNotice}</p>
               )}
             </div>
           </div>
@@ -502,7 +731,7 @@ export function DeveloperClient() {
           </div>
           <div className="dev-webhook-policy">
             <div><strong>Authentication</strong><span>HMAC SHA-256 signature plus timestamp tolerance.</span></div>
-            <div><strong>Retry policy</strong><span>Retries once on 5xx or timeout; each delivery records its attempts.</span></div>
+            <div><strong>Retry policy</strong><span>Durable Convex queue: up to 6 attempts on 5xx, 408, 429 or timeout with exponential backoff, plus manual retry.</span></div>
             <div><strong>Deduplication</strong><span>Process each event ID once; retries preserve the same ID.</span></div>
           </div>
         </article>
@@ -522,18 +751,39 @@ export function DeveloperClient() {
             )}
             {webhookDeliveries.map((delivery) => (
               <div key={delivery.id} className="dev-delivery-row">
-                <span className={`dev-delivery-dot dev-delivery-dot--${delivery.status}`} />
+                <span className={`dev-delivery-dot dev-delivery-dot--${delivery.status === "pending" ? "retrying" : delivery.status}`} />
                 <div>
                   <strong>{delivery.event}</strong>
-                  <small>{delivery.id} · attempt {delivery.attempts}</small>
+                  <small>
+                    {delivery.id} · attempt {delivery.attempts}
+                    {delivery.maxAttempts ? `/${delivery.maxAttempts}` : ""}
+                    {delivery.nextAttemptAt && delivery.status === "pending"
+                      ? ` · next ${dateTime(new Date(delivery.nextAttemptAt).toISOString())}`
+                      : ""}
+                  </small>
                 </div>
-                <span className={`dev-delivery-status dev-delivery-status--${delivery.status}`}>
-                  {delivery.status === "delivered" ? "Delivered" : "Failed"}
+                <span className={`dev-delivery-status dev-delivery-status--${delivery.status === "pending" ? "retrying" : delivery.status}`}>
+                  {delivery.status === "delivered"
+                    ? "Delivered"
+                    : delivery.status === "pending"
+                      ? delivery.attempts > 0
+                        ? "Retrying"
+                        : "Queued"
+                      : "Failed"}
                 </span>
                 {delivery.status === "delivered" ? (
                   <Check size={15} />
+                ) : delivery.status === "pending" ? (
+                  <RefreshCw size={15} />
                 ) : (
-                  <XCircle size={15} />
+                  <button
+                    type="button"
+                    className="btn btn-dark-ghost btn-small"
+                    disabled={webhookBusy}
+                    onClick={() => void retryDelivery(delivery.id)}
+                  >
+                    <RefreshCw size={11} /> Retry
+                  </button>
                 )}
               </div>
             ))}

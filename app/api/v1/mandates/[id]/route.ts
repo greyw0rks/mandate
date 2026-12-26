@@ -19,7 +19,7 @@ export async function GET(
 ) {
   const { id } = await params;
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "mandates:read");
+    const identity = await authorizeMerchant(request, "mandates:read");
     const result = await getMandateById(id);
     if (identity.merchantId && result.mandate.merchantId !== identity.merchantId) {
       throw new ApiError(403, "merchant_mismatch", "This mandate belongs to another merchant.");
@@ -34,7 +34,7 @@ export async function PATCH(
 ) {
   const { id } = await params;
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "mandates:write");
+    const identity = await authorizeMerchant(request, "mandates:write");
     const current = await getMandateById(id);
     assertMerchantAccess(identity, current.mandate.merchantId);
     const patch = await parseJson<MandatePatch>(request);

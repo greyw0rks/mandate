@@ -7,7 +7,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   return apiHandler(async () => {
-    authorizeOperator(request);
+    await authorizeOperator(request);
     const { id } = await params;
     const { activityId } = await parseJson<{ activityId?: string }>(request);
     return declineAgentActivity(id, typeof activityId === "string" ? activityId : "");

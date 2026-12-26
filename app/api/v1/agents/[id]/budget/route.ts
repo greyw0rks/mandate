@@ -9,7 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   return apiHandler(async () => {
-    authorizeMerchant(request, "agents:read");
+    await authorizeMerchant(request, "agents:read");
     const { id } = await params;
     return getAgentBudget(id);
   });

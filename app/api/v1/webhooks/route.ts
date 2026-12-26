@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "webhooks:read");
+    const identity = await authorizeMerchant(request, "webhooks:read");
     return {
       ok: true as const,
       endpoints: (await listWebhookEndpoints(identity.merchantId)).map(
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "webhooks:write");
+    const identity = await authorizeMerchant(request, "webhooks:write");
     const input = await parseJson<{
       url?: string;
       events?: unknown;

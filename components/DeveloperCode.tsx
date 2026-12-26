@@ -11,7 +11,7 @@ import {
   Webhook,
 } from "lucide-react";
 
-type TabId = "typescript" | "javascript" | "rest" | "webhooks" | "agent";
+type TabId = "sdk" | "typescript" | "javascript" | "rest" | "webhooks" | "agent";
 
 const TABS: {
   id: TabId;
@@ -20,6 +20,35 @@ const TABS: {
   filename: string;
   code: string;
 }[] = [
+  {
+    id: "sdk",
+    label: "SDK",
+    icon: <Braces size={15} />,
+    filename: "checkout-sdk.ts",
+    code: `import { createMandateClient } from "@mandate/sdk";
+import { createMandateCheckout } from "@mandate/checkout";
+
+const client = createMandateClient({
+  baseUrl: process.env.MANDATE_API_URL!,
+  apiKey: process.env.MANDATE_API_KEY!
+});
+
+const checkout = createMandateCheckout(client, {
+  merchantId: "reel"
+});
+
+// 1. Customer enters their 16-digit payment code
+const started = await checkout.start({ code: "1234 5678 9012 3456" });
+
+// 2. After customer approval on MANDATE-hosted checkout
+const payment = await checkout.charge({
+  mandateId: started.activation.mandate.id,
+  invoiceId: "inv_2026_001",
+  amount: 15
+});
+
+// { ok: true, status: "confirmed", charge: { ... } }`,
+  },
   {
     id: "typescript",
     label: "TypeScript",

@@ -1,13 +1,13 @@
 import {
   Account,
   Contract,
-  Keypair,
   TransactionBuilder,
   rpc,
   scValToNative,
   type Transaction,
 } from "@stellar/stellar-sdk";
 import type { ChainConfig } from "./config";
+import type { ChainSigner } from "./signers";
 import { contractErrorCode } from "./contract-errors";
 import type { ScVal } from "./scval";
 
@@ -122,7 +122,7 @@ export interface InvokeResult<T = unknown> {
 
 export async function invokeContract<T = unknown>(
   config: ChainConfig,
-  signer: Keypair,
+  signer: ChainSigner,
   method: string,
   args: ScVal[] = [],
   onSubmitted?: (hash: string) => void | Promise<void>,
@@ -147,11 +147,11 @@ export async function invokeContract<T = unknown>(
   }
 
   const ready = rpc.assembleTransaction(transaction, simulation).build();
-  ready.sign(signer);
-  const txHash = Buffer.from(ready.hash()).toString("hex");
+  const signed = await signer.signTransaction(ready, config.networkPassphrase);
+  const txHash = Buffer.from(signed.hash()).toString("hex");
   let submitted: Awaited<ReturnType<typeof submitSignedTransaction>>;
   try {
-    submitted = await submitSignedTransaction(server, ready, txHash);
+    submitted = await submitSignedTransaction(server, signed, txHash);
   } catch (error) {
     throw new ChainCallError(
       `${method}: submission outcome is unknown (${txHash}): ${

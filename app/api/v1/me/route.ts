@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request);
+    const identity = await authorizeMerchant(request);
     return {
       ok: true as const,
       mode: getChainMode(),

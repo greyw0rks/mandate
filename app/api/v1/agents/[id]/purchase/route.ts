@@ -9,7 +9,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "agents:write");
+    const identity = await authorizeMerchant(request, "agents:write");
     const { id } = await params;
     const input = await parseJson<{
       merchantId?: string;

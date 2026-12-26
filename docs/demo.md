@@ -39,7 +39,8 @@ https://youtu.be/j1jv9qqgAuA.
   film shows two actual contract rejections rather than a duplicate-invoice revert.
 - **Agent scene is functional** (delegated authorization and budgets are implemented in the
   contract and API).
-- **Batch settlement is manual** (operator-triggered), not a scheduled payout.
+- **The film shows a manual batch settlement** (operator-triggered). The application also
+  schedules a settlement run every 15 minutes through Convex and records each run.
 
 ## Accounts and roles (testnet, `deployment.json`)
 
@@ -120,8 +121,9 @@ In live mode the checkout lists codes from the contract snapshot instead
 - To start from a clean live ledger:
   1. `node scripts/deploy-testnet.mjs --redeploy` (builds/deploys a fresh contract and rewrites
      `.env.local` and `deployment.json`; needs Stellar CLI + testnet funds).
-  2. Clear the Convex `journal` document for the new deployment (or delete the file fallback
-     `.mandate-live-state.json`) so supplemental records start empty.
+  2. Run `MANDATE_APP_URL=<app-url> npm run demo:reset` to clear normalized Convex tables
+     (or `npm run demo:reset -- --local` for the file fallback) so supplemental records start
+     empty. Managed API keys are preserved unless `--include-keys` is passed.
   3. Restart the server. The hosted Render service must be redeployed with the new env vars.
 - **Browser fallback mode:** account menu → **Reset demo ledger** clears `localStorage`
   (`mandate-ledger-v1`) and reseeds the demo data.

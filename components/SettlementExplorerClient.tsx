@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -25,12 +25,45 @@ import type { Settlement } from "@/lib/types";
 
 type ChargeFilter = "Outstanding" | "All confirmed" | "Settled";
 
+interface AutomationRun {
+  id: string;
+  kind: string;
+  status: string;
+  detail: string;
+  txHash?: string;
+  batchNo?: string;
+  startedAt: string;
+  finishedAt: string;
+}
+
+interface AutomationStatus {
+  enabled: boolean;
+  intervalMinutes: number;
+  lastRun: AutomationRun | null;
+}
+
 export function SettlementExplorerClient() {
   const { state, settleBatch, claimMerchant } = useMandate();
   const [filter, setFilter] = useState<ChargeFilter>("Outstanding");
   const [notice, setNotice] = useState("");
   const [exported, setExported] = useState(false);
   const [latest, setLatest] = useState<Settlement | null>(null);
+  const [automation, setAutomation] = useState<AutomationStatus | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/v1/settlements/automation", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: { automation?: AutomationStatus } | null) => {
+        if (!cancelled && payload?.automation) setAutomation(payload.automation);
+      })
+      .catch(() => {
+        // The manual settlement controls remain available without automation status.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const confirmedCharges = useMemo(
     () =>
@@ -168,7 +201,8 @@ export function SettlementExplorerClient() {
           <h1>Settlement Explorer</h1>
           <p>
             Confirmed customer charges become merchant entitlements. Inspect every obligation,
-            consolidate eligible balances into a batch payout, or let a merchant claim independently.
+            consolidate eligible balances manually, let the scheduled Convex settlement run every
+            15 minutes, or let a merchant claim independently.
           </p>
         </div>
         <div className="page-head-actions">
@@ -222,6 +256,25 @@ export function SettlementExplorerClient() {
           </footer>
         </div>
       </section>
+
+      <div className="explorer-automation-strip" role="status">
+        <span className={`explorer-automation-dot ${automation?.enabled ? "is-on" : ""}`} />
+        <strong>Automated settlement</strong>
+        <span>
+          {automation
+            ? automation.enabled
+              ? `Scheduled every ${automation.intervalMinutes} minutes by Convex.`
+              : "Scheduled settlement is disabled on this deployment; manual batches remain active."
+            : "Checking scheduled settlement status…"}
+        </span>
+        {automation?.lastRun && (
+          <span className="explorer-automation-last">
+            Last run {dateTime(automation.lastRun.finishedAt)} · {automation.lastRun.status}
+            {automation.lastRun.batchNo ? ` · batch #${automation.lastRun.batchNo}` : ""}
+            {automation.lastRun.txHash ? ` · ${shortHash(automation.lastRun.txHash)}` : ""}
+          </span>
+        )}
+      </div>
 
       <section className="explorer-main-grid">
         <div className="explorer-balances-panel">

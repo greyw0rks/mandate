@@ -2,6 +2,8 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { after } from "next/server";
 import { ApiError } from "./api-error";
 import {
+  enqueueConvexWebhookDeliveries,
+  isConvexJournalEnabled,
   readJournal,
   recordWebhookDelivery,
   recordWebhookEndpoint,
@@ -21,6 +23,7 @@ export const WEBHOOK_EVENTS = [
   "charge.declined",
   "settlement.completed",
   "agent.budget_exceeded",
+  "webhook.test",
 ] as const;
 
 const MAX_DELIVERIES = 200;
@@ -199,16 +202,19 @@ export async function dispatchWebhookEvent(
   data: WebhookEventData,
 ): Promise<WebhookDelivery[]> {
   const journal = await readJournal();
-  if (typeof data.dedupeKey === "string" && data.dedupeKey) {
-    const alreadyDelivered = journal.webhookDeliveries.some((delivery) => {
+  const dedupeKey = typeof data.dedupeKey === "string" && data.dedupeKey
+    ? data.dedupeKey
+    : undefined;
+  if (dedupeKey) {
+    const alreadyQueued = journal.webhookDeliveries.some((delivery) => {
       const payload = delivery.payload as { data?: { dedupeKey?: string } } | null;
       return (
         delivery.event === event &&
-        delivery.status === "delivered" &&
-        payload?.data?.dedupeKey === data.dedupeKey
+        (delivery.status === "delivered" || delivery.status === "pending") &&
+        payload?.data?.dedupeKey === dedupeKey
       );
     });
-    if (alreadyDelivered) return [];
+    if (alreadyQueued) return [];
   }
   const endpoints = journal.webhooks.filter((endpoint) => {
     if (!endpoint.active) return false;
@@ -227,6 +233,18 @@ export async function dispatchWebhookEvent(
     livemode: process.env.MANDATE_CHAIN_MODE === "live",
     data,
   };
+  if (isConvexJournalEnabled()) {
+    return enqueueConvexWebhookDeliveries({
+      event,
+      eventId,
+      payload,
+      dedupeKey,
+      deliveries: endpoints.map((endpoint) => ({
+        deliveryId: newId("whd"),
+        endpointId: endpoint.id,
+      })),
+    });
+  }
   return Promise.all(
     endpoints.map((endpoint) => postDelivery(endpoint, event, eventId, payload)),
   );
@@ -269,5 +287,17 @@ export async function sendTestWebhook(
       message: "This is a MANDATE test event. Your signing secret and endpoint are working.",
     },
   };
+  if (isConvexJournalEnabled()) {
+    const [delivery] = await enqueueConvexWebhookDeliveries({
+      event: "webhook.test",
+      eventId,
+      payload,
+      deliveries: [{ deliveryId: newId("whd"), endpointId: endpoint.id }],
+    });
+    if (!delivery) {
+      throw new ApiError(409, "endpoint_inactive", "This webhook endpoint is not active.");
+    }
+    return delivery;
+  }
   return postDelivery(endpoint, "webhook.test", eventId, payload);
 }

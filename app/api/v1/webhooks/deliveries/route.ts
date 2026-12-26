@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "webhooks:read");
+    const identity = await authorizeMerchant(request, "webhooks:read");
     const url = new URL(request.url);
     const limit = Number(url.searchParams.get("limit") ?? 50);
     return {

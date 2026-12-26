@@ -19,7 +19,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   return apiHandler(async () => {
-    authorizeOperator(request);
+    await authorizeOperator(request);
     const input = await parseJson<{ action?: string; amount?: number }>(request);
     if (input.action !== "deposit" && input.action !== "withdraw") {
       throw new ApiError(400, "invalid_action", 'Action must be "deposit" or "withdraw".');

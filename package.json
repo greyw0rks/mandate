@@ -3,15 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "license": "MIT",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "next dev --webpack --hostname 0.0.0.0 --port 3000",
     "build": "next build --webpack",
     "start": "next start --hostname 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
+    "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && mkdir -p .test-dist/convex/_generated && cp convex/_generated/api.js .test-dist/convex/_generated/api.js && node --test .test-dist/tests/*.test.js",
     "convex:dev": "convex dev --once",
     "convex:deploy": "convex deploy",
     "journal:to-convex": "node scripts/migrate-journal-to-convex.mjs",
+    "demo:reset": "node scripts/reset-demo.mjs",
     "verify:mandate": "node scripts/verify-mandate.mjs"
   },
   "dependencies": {

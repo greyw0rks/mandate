@@ -102,20 +102,32 @@ For live Stellar testnet mode, copy `.env.example` to `.env.local`, run
 
 **Known product limits (required disclosure):**
 
-- Stellar testnet only; no mainnet and no real funds.
-- Server-held testnet signing keys let a judge run the full journey without a
-  wallet; this is demo convenience, not production custody.
-- Convex stores supplemental records in a single `journal` singleton document,
+- The live deployment is Stellar testnet only; no real funds move. Mainnet is
+  blocked unless explicitly opted in (`STELLAR_NETWORK=public`,
+  `MANDATE_ALLOW_MAINNET=true`) and has not been operated in production.
+- Server-held actor keys let a judge run the full journey without a wallet;
+  `MANDATE_SIGNER_URL` supports an external signer, but neither mode is
+  production custody.
+- Convex stores supplemental records in normalized tables (`kv`, `records`,
+  `webhookDeliveries`, `apiKeys`, `automationRuns`) within one shared deployment,
   not a multi-tenant data model (the Soroban contract is authoritative for
   balances).
-- Settlement is manual (operator-triggered); there is no scheduler.
-- Webhooks are best-effort with one retry and no durable queue.
-- API keys are operator-provisioned in `MANDATE_API_KEYS`.
-- No hosted API-key console.
-- No `@mandate/*` SDK packages (or MCP server); REST + webhooks is the
-  integration surface.
-- Shared mutable demo state: the testnet contract cannot be reset from the UI
-  and may contain charges from earlier reviewers.
+- Convex schedules settlement every 15 minutes through a secret-protected
+  maintenance endpoint, with manual batch and merchant-claim controls still
+  available. Runs are recorded and shown in the Settlement Explorer.
+- Webhooks use a durable Convex retry queue: up to 6 attempts on
+  5xx/408/429/timeout with exponential backoff and a manual retry endpoint.
+  There is no dead-letter store, so delivery remains best-effort under prolonged
+  receiver outages.
+- API keys can be created and revoked from the operator developer console and
+  are stored as SHA-256 hashes; environment keys in `MANDATE_API_KEYS` remain
+  supported. There is no per-user self-service account or billing system.
+- `@mandate/sdk`, `@mandate/checkout`, `@mandate/react`, `@mandate/agent` and
+  `@mandate/mcp` are implemented in `packages/*` as npm workspaces, but are not
+  published to the public npm registry.
+- Shared mutable demo state: the testnet contract cannot be reset in place and
+  may contain charges from earlier reviewers. `npm run demo:reset` clears
+  off-chain journal state; a fresh contract requires `--redeploy`.
 
 **Additional demo disclosures:**
 
@@ -150,4 +162,4 @@ license the entrant chooses.
 | Working product | 30 | README two-minute verification; live https://mandate-f5uq.onrender.com; 33/33 UI audit, 30/30 local integration, 20/20 fresh-testnet verification; contract |
 | Innovation | 25 | Reusable payment code + customer-approved billing relationship + on-chain per-charge cap, billing period, expiry, agent budgets and consolidated settlement; 40.00 USDC and same-period charges are real contract rejections |
 | Market fit | 25 | Consumers, merchants, AI agents and developers; checkout, merchant console, agent console and settlement explorer; REST + HMAC webhooks |
-| Code quality | 20 | Contract tests 14/14, unit tests 24/24, typecheck/build clean, scoped API keys, ownership checks, Convex journal, evidence register and MIT license |
+| Code quality | 20 | Contract tests 14/14, unit tests 32/32, typecheck/build clean, scoped API keys, ownership checks, normalized Convex journal, evidence register and MIT license |

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "charges:read");
+    const identity = await authorizeMerchant(request, "charges:read");
     const snapshot = await getLiveSnapshot();
     const charges = identity.merchantId
       ? snapshot.state.charges.filter(
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   return apiHandler(async () => {
-    const identity = authorizeMerchant(request, "charges:write");
+    const identity = await authorizeMerchant(request, "charges:write");
     const input = await parseJson<ChargeInput>(request);
     if (identity.merchantId) {
       if (input.merchantId && input.merchantId !== identity.merchantId) {
