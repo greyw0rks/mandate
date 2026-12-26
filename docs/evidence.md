@@ -1,16 +1,17 @@
 # Definition-of-Done evidence — MANDATE
 
-Use this register with the event rules sheet (see SCP-02). Statuses: **PASS**, **FAIL**,
-**BLOCKED**, **UNTESTED**, **N/A** (with reason). Evidence files live in `docs/evidence/`.
+Use this register with the official event rules record in `docs/event.md` (SCP-02).
+Statuses: **PASS**, **FAIL**, **BLOCKED**, **UNTESTED**, **N/A** (with reason). Evidence
+files live in `docs/evidence/`.
 
 | Field | Value |
 | --- | --- |
 | Project | MANDATE — programmable payment authorizations on Stellar |
-| Event | Stellar Hacks: Full Orbit (name from the landing page; official rules sheet not available — SCP-02) |
-| Track | Not selected (portal unavailable) |
+| Event | Stellar Hacks: Full Orbit — The 2026 Year in Review Hackathon ([details](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail), [rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)); captured in `docs/event.md` |
+| Track | None required — open theme and technology; optional BUIDL category to be confirmed by the owner at submission (`docs/event.md`) |
 | Scope version | v1.0.0 hackathon scope, 2026-12-26 |
 | Release commit | `45b2e55fa7528032cb4522786e850b1625321db1` (runtime code identical to `d8be1af3fd05e1b8a81ea6ffa8b1ffc014617b65`; later commits change docs and metadata only) |
-| Deployment | Render `srv-dcmopst6e07s73dg9i00`, deploy `dep-dcnpl602206s73asgjcg` — live 2026-12-26T10:46:54Z — https://mandate-f5uq.onrender.com |
+| Deployment | Render `srv-dcmopst6e07s73dg9i00` — https://mandate-f5uq.onrender.com — runtime verified on deploy `dep-dcnpqv8m7kps738inio0` (live 2026-12-26T10:58:16Z at `0666a75`); later docs-only commits redeploy the identical runtime |
 | Environment | Stellar testnet, testnet USDC SAC; no mainnet |
 | Contract | `CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ` (wasm `4718b51f8af8e76dee21d6661a1db0a3083642f0c57381f5383b726bfa54fbc3`) |
 | Date | 2026-12-26 (Africa/Lagos, UTC+1) |
@@ -49,29 +50,31 @@ PLAYWRIGHT_PATH=/path/to/playwright/index.mjs BASE=http://127.0.0.1:3100 \
 
 | Section | Applicable | PASS | FAIL | BLOCKED | UNTESTED |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1. Lock scope and eligibility | 4 | 3 | 0 | 1 | 0 |
+| 1. Lock scope and eligibility | 4 | 4 | 0 | 0 | 0 |
 | 2. Prove every user journey | 7 | 7 | 0 | 0 | 0 |
 | 3. Prove the technology | 5 | 5 | 0 | 0 | 0 |
 | 4. Test failure and recovery | 4 | 4 | 0 | 0 | 0 |
 | 5. Validate the experience | 4 | 4 | 0 | 0 | 0 |
 | 6. Verify a reproducible release | 5 | 5 | 0 | 0 | 0 |
 | 7. Independent judge test | 3 | 0 | 0 | 0 | 3 |
-| 8. Prepare the entry | 5 | 3 | 0 | 2 | 0 |
+| 8. Prepare the entry | 5 | 4 | 0 | 1 | 0 |
 | 9. Confirm submission | 2 | 0 | 0 | 2 | 0 |
-| **Total** | **39** | **31** | **0** | **5** | **3** |
+| **Total** | **39** | **33** | **0** | **3** | **3** |
 
-Highest verified milestone: **release candidate ready for submission** (sections 2–6 pass on
-the builder's evidence). It is not yet "fully built" under the Definition of Done decision
-rule because the independent judge test (§7) is UNTESTED and the event rules / submission
-portal are BLOCKED (§1 SCP-02, §8 ENT-03/ENT-05, §9).
+Highest verified milestone: **ready for owner submission** (sections 1–6 pass on the
+builder's evidence: official rules captured, demo video hosted and compliant, license
+confirmed, submission pack prepared). It is not yet "fully built" under the Definition of
+Done decision rule, and no submission has been made: section 7 is UNTESTED (no independent
+tester), `ENT-05` is BLOCKED on the owner's DoraHacks entry, and section 9 awaits the
+owner's submission receipt.
 
 ## 1. Lock scope and eligibility
 
 | ID | Requirement | Preconditions and action | Expected result | Actual result | Evidence | Status | Owner |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | SCP-01 | Record target user, workaround, problem evidence and one observable outcome | Read README, PRODUCT.md | Named users, workaround, problem and outcome | Consumers, merchants, AI agents and developers; workaround is card/billing-detail sharing or unbounded authorization; outcome is a contract-enforced 15.00 USDC authorization that rejects 40.00 USDC and same-period repeats with balances unchanged | `README.md`, `PRODUCT.md`, §2 journeys below | PASS | Builder |
-| SCP-02 | Capture official rules: eligibility, build window, deadline/timezone, team/entry limits, prior work, required tech, network, repo visibility, licensing, disclosures, judging, video limits, submission fields | Locate rules sheet / portal | Rules recorded with links; unresolved questions listed | Not present in the workspace or Downloads. Only the landing-page event name (“Stellar Hacks: Full Orbit”) and the two policy documents (`Hackathon-Definition-of-Done.md`, `Hackathon-Winners-Playbook.md`) are available. **Unresolved:** eligibility, build window, deadline/timezone, team/entry limits, prior work, required technologies, network, repo visibility/licensing, disclosures, judging criteria, video limits, submission fields | `components/LandingClient.tsx:524`; no rules file found | BLOCKED | Owner |
-| SCP-03 | Every mandatory rule and promised feature has an ID, owner, acceptance test and evidence location; claims in landing/README/video/form included | Map claims to checks | Register covers claims | This file covers landing, README and film claims (ReelRank 15.00, 40.00 rejection, agent budget, settlement, API keys, webhooks, testnet). Submission-form claims cannot be checked until the portal exists | `docs/evidence.md` | PASS | Builder |
+| SCP-02 | Capture official rules: eligibility, build window, deadline/timezone, team/entry limits, prior work, required tech, network, repo visibility, licensing, disclosures, judging, video limits, submission fields | Locate rules sheet / portal | Rules recorded with links; unresolved questions listed | Captured 2026-12-26 in `docs/event.md` from the DoraHacks details and Official Rules pages (rules last updated 2026-12-09; direct fetch hit AWS WAF, text and HTML captured via read-only mirrors). Event: Stellar Hacks: Full Orbit — The 2026 Year in Review Hackathon; no required theme or tech; submissions 2026-12-14 → 2026-12-29 20:00 UTC (page JSON-LD; DoraHacks countdown is the official clock); solo or team; 18+ with sanctions/residency/conflict eligibility; original or licensed third-party work done in the window; public repo + README + Stellar testnet/mainnet contract IDs or tx hashes + run instructions/live link; demo video optional with no format/duration/AI-disclosure limits; any license; judging 30/25/25/20; $10,000 prize pool in XLM. **Unresolved:** exact logged-in BUIDL form fields/categories, owner personal eligibility confirmation, countdown display in the owner's session | `docs/event.md`; https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail; https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules | PASS | Builder |
+| SCP-03 | Every mandatory rule and promised feature has an ID, owner, acceptance test and evidence location; claims in landing/README/video/form included | Map claims to checks | Register covers claims | This file covers landing, README and film claims (ReelRank 15.00, 40.00 rejection, agent budget, settlement, API keys, webhooks, testnet) and maps the event's submission requirements in `docs/event.md`; copy-ready submission fields are in `docs/submission.md`. Final portal fields are checked by the owner at submission | `docs/evidence.md`; `docs/event.md`; `docs/submission.md` | PASS | Builder |
 | SCP-04 | Separate required work from stretch goals and exclusions; record scope changes and update public claims | Read decisions log | Explicit cuts and change log | Stack deviations (no Tailwind/Radix/Motion/Three.js/D3/Zustand/TanStack/Fastify/Postgres/Prisma/SDK packages), exclusions (mainnet, custody, hosted key console, scheduler) and dated changes recorded | `docs/decisions.md`, `PRODUCT.md` | PASS | Builder |
 
 ## 2. Prove every user journey
@@ -121,7 +124,7 @@ portal are BLOCKED (§1 SCP-02, §8 ENT-03/ENT-05, §9).
 | REL-01 | From a clean checkout of the release commit, follow only the README; locked deps, env, data, run without undocumented files | `git clone` commit `45b2e55` into `/tmp/mandate-clean-45b2e55`; `npm ci`; typecheck; test; build; start (no env → demo) | Installs, tests, builds and runs | `npm ci` exit 0; typecheck exit 0; tests 24/24; build exit 0; server started with no `.env.local` → `/api/v1/chain/status` `mode: demo`; demo audit 7/7. Live mode needs the documented `.env.local` from `deploy-testnet.mjs` | `docs/evidence/clean-checkout-45b2e55.log` | PASS | Builder |
 | REL-02 | Formatting, lint, type checks, unit/integration/e2e suites and build with commands, exit codes, counts and skips | Run all available checks | All applicable pass; no skips | Formatter/lint: **N/A** — none configured in `package.json` (written reason). `npm run typecheck` 0; `npm test` 24/24; `cargo test` 14/14; local integration 30/30; prod integration 28/30 (the 2 failing checks register a `127.0.0.1` callback unreachable from Render — prod webhook delivery separately verified 1/1 with valid HMAC); prod UI audit 33/33; local UTC UI audit 33/33; extra routes 8/8; demo audit 7/7; build exit 0. No skipped tests | `docs/evidence/commands-2026-12-26.log`; `build-2026-12-26.log`; `integration-api-local-final.log`; `integration-api-prod-final.log`; `prod-webhook-check-final.log`; `ui-audit-prod-final.log`; `ui-audit-local-utc.log`; `demo-mode-audit.log` | PASS | Builder |
 | REL-03 | Regression tests for critical logic and fixed blockers; exercise success and rejection against real integrated components | Inspect `tests/` and live integration | Tests cover fixes and both paths | 24 unit tests: amounts (7-decimal rejection), API auth/scopes (fail-closed), rate limit, contract error mapping, UTC formatting across 5 timezones (hydration blocker); live integration covers confirmed charge and contract declines | `tests/*.test.ts`; `docs/evidence/commands-2026-12-26.log` | PASS | Builder |
-| REL-04 | Deploy the tested revision; verify release identity, migrations, callbacks, config and background jobs | Render deploy + prod probes | Deployed commit matches; prod behaves like local | Render `dep-dcnpl602206s73asgjcg` live at `45b2e55` (runtime code identical to `d8be1af`); prod smoke: chain `live`, unauth 401, keyed `/me` 200 (reel, 8 scopes), `/mandates` 200 (5), `/app/activity` 200 with UTC timestamps; prod UI audit 33/33; prod webhook delivered + HMAC valid; Convex production deployment in use; no background jobs (webhook delivery is synchronous with one retry) | `docs/evidence/render-deploy-final.log`; `docs/evidence/prod-smoke-45b2e55.log`; `docs/evidence/ui-audit-prod-final.log`; `docs/evidence/prod-webhook-check-final.log` | PASS | Builder |
+| REL-04 | Deploy the tested revision; verify release identity, migrations, callbacks, config and background jobs | Render deploy + prod probes | Deployed commit matches; prod behaves like local | Render `dep-dcnpqv8m7kps738inio0` live 2026-12-26T10:58:16Z at `0666a75` (runtime code identical to `45b2e55` / `d8be1af`); later docs-only commits redeploy the identical runtime. Prod smoke: chain `live`, unauth 401, keyed `/me` 200 (reel, 8 scopes), `/mandates` 200 (5), `/app/activity` 200 with UTC timestamps; prod UI audit 33/33; prod webhook delivered + HMAC valid; Convex production deployment in use; no background jobs (webhook delivery is synchronous with one retry) | `docs/evidence/render-deploy-final.log`; `docs/evidence/prod-smoke-45b2e55.log`; `docs/evidence/ui-audit-prod-final.log`; `docs/evidence/prod-webhook-check-final.log` | PASS | Builder |
 | REL-05 | No known defect may block a promised outcome, corrupt state, expose protected data, bypass authorization, misrepresent success or break eligibility | Review defects and limitations | No open blocking defect | Blocking defects found during the audit were fixed (see “Defects found and fixed”). Remaining limitations are documented and do not misrepresent the product (testnet-only, server-held keys, best-effort webhooks, no hosted key console, no SDKs) | below; `docs/decisions.md` | PASS | Builder |
 
 ## 7. Run the independent judge test
@@ -138,16 +141,16 @@ portal are BLOCKED (§1 SCP-02, §8 ENT-03/ENT-05, §9).
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | ENT-01 | README covers problem, quick verification steps, architecture, sponsor code links, setup, tests, deployments, trust assumptions, prior work, limitations, credits | Inspect README | All sections present | README has status, two-minute verification, problem, architecture map, Stellar/Soroban sponsor integration table, run locally, tests, deployments, trust/limitations, scope/provenance and credits; supporting detail in `docs/` | `README.md`; `docs/architecture.md`; `docs/decisions.md`; `docs/demo.md` | PASS | Builder |
 | ENT-02 | Demo opens with a question, shows problem evidence, introduces product, runs the live experiment, shows failure, explains sponsor relevance, closes with result and limits | Review the 2:55 film + `docs/demo.md` | Structure matches the WHY-first outline | 9 scenes: opening 15 vs 40 question, agent problem, product intro, live code creation, ReelRank checkout, two real contract rejections (#11, #18), agent budget, settlement payout tx, closing callback and end card; disclosures included | `docs/demo.md`; `mandate-video/out/mandate-demo-1080p.mp4` (2:55, 1920×1080, 30 fps) | PASS | Builder |
-| ENT-03 | Meet the event's demo format and duration rules | Compare film with official rules | Film compliant | Film is 2:55 / 1080p / 30 fps and follows the requested script; the event's actual duration, voice, editing and AI-disclosure rules are not available (SCP-02) | — | BLOCKED | Owner |
+| ENT-03 | Meet the event's demo format and duration rules | Compare film with official rules | Film compliant | The details page and Official Rules state only that "A demo video is optional" and set no duration, resolution, format, voice, editing or AI-disclosure limits. Delivered film: 2:55 / 1920×1080 / 30 fps, H.264 + AAC, hosted at https://youtu.be/j1jv9qqgAuA (oEmbed verified 2026-12-26, title "Mandate"); optional and compliant | `docs/event.md`; `docs/demo.md`; YouTube oEmbed | PASS | Builder |
 | ENT-04 | Match all claims to the release; separate real usage, internal trials and synthetic data; verify app/video/repo from a signed-out session or required reviewer role | Compare README/landing/film to release; signed-out probes | Claims accurate; signed-out access works | README updated (REST surface, no SDK packages, Convex journal, server-side keys, ReelRank 15.00); film and app agree on 15.00/40.00; demo data is labelled separately from live snapshot; app pages load signed-out; `/api/v1/*` returns 401 without a key; repo is public | `README.md`; `docs/evidence/integration-api-prod-final.log`; `docs/evidence/ui-audit-prod-final.json` | PASS | Builder |
-| ENT-05 | Complete every required field, track, disclosure, team details, final revision, deadline; confirm authorization before submitting | Submission portal | Entry complete | No portal or rules sheet in this environment; track and required fields unknown | — | BLOCKED | Owner |
+| ENT-05 | Complete every required field, track, disclosure, team details, final revision, deadline; confirm authorization before submitting | Submission portal | Entry complete | Official required fields, deadline, eligibility, judging, video-optional and licensing rules are captured in `docs/event.md`; copy-ready BUIDL fields, disclosures, checklist and judging map are in `docs/submission.md`. **Remaining:** the owner is submitting directly through their DoraHacks account, so the portal form itself (exact BUIDL fields/categories, team/payee details and final revision) is not completed by the build agent | `docs/event.md`; `docs/submission.md` | BLOCKED | Owner |
 
 ## 9. Confirm submission
 
 | ID | Requirement | Preconditions and action | Expected result | Actual result | Evidence | Status | Owner |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| SUB-01 | Submit before the official cutoff; save confirmation ID, receipt or screenshot and timestamp | Submission portal | Confirmation saved | Not submitted; portal unavailable | — | BLOCKED | Owner |
-| SUB-02 | Reopen the submitted entry; check saved answers, track, team and links; preserve the submitted revision | Submission portal | Submission verified | Not submitted | — | BLOCKED | Owner |
+| SUB-01 | Submit before the official cutoff; save confirmation ID, receipt or screenshot and timestamp | Submission portal | Confirmation saved | Not submitted — the owner is submitting directly through DoraHacks. Deadline: 2026-12-29 20:00 UTC per page structured data; the DoraHacks countdown is the official clock (`docs/event.md`). Checklist in `docs/submission.md` | — | BLOCKED | Owner |
+| SUB-02 | Reopen the submitted entry; check saved answers, track, team and links; preserve the submitted revision | Submission portal | Submission verified | Not submitted yet; the reopen/verification step is in the `docs/submission.md` checklist and awaits the owner's submission receipt | — | BLOCKED | Owner |
 
 ## Commands and exit codes (2026-12-26)
 
@@ -203,12 +206,15 @@ portal are BLOCKED (§1 SCP-02, §8 ENT-03/ENT-05, §9).
 
 ## Known limitations and open items
 
-- **Event rules unknown (SCP-02, ENT-03, ENT-05)** — owner must fetch the rules sheet and
-  confirm eligibility, deadline/timezone, track, video limits, licensing and required fields.
+- **Owner submission pending (ENT-05, SUB-01, SUB-02)** — official rules, deadline,
+  eligibility, required fields, video-optional and licensing rules are captured in
+  `docs/event.md`; copy-ready BUIDL fields and the submission checklist are in
+  `docs/submission.md`. The owner is submitting directly through DoraHacks; portal-only form
+  fields (optional category, team/payee details) and the confirmation receipt remain
+  unverified until then.
 - **Independent judge test not run (JUD-01–03)** — needs a person outside the build.
-- **Submission not made (SUB-01–02)** — no portal access.
-- **License:** MIT `LICENSE` is committed; confirm whether the event requires a different
-  license when the official rules sheet becomes available (SCP-02).
+- **License:** MIT `LICENSE` is committed and compliant — Official Rules §9 let the project
+  stay under whatever license the entrant chooses.
 - **Server-held testnet signing keys** — demo convenience, not production custody.
 - **No hosted API-key console**; keys are operator-provisioned in environment variables.
 - **No SDK packages** (`@mandate/*`); the REST API + webhooks is the integration surface.
@@ -222,15 +228,19 @@ portal are BLOCKED (§1 SCP-02, §8 ENT-03/ENT-05, §9).
 
 ## Required final report
 
-- **Highest verified milestone:** release candidate ready for submission — sections 2–6 pass
-  on builder evidence; 31/39 checks PASS, 0 FAIL, 5 BLOCKED, 3 UNTESTED.
-- **Release identity:** code commit `45b2e55fa7528032cb4522786e850b1625321db1`
-  (runtime identical to `d8be1af3fd05e1b8a81ea6ffa8b1ffc014617b65`); Render deploy
-  `dep-dcnpl602206s73asgjcg` live 2026-12-26T10:46:54Z; contract
-  `CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ`.
-- **Failed / untested IDs:** SCP-02, ENT-03, ENT-05, SUB-01, SUB-02 (BLOCKED on event rules
-  and submission portal); JUD-01, JUD-02, JUD-03 (UNTESTED — no independent tester).
-- **Evidence:** this file and `docs/evidence/*`.
-- **Remaining blockers:** official rules sheet / submission portal (owner); independent
-  judge test (owner); confirm the event's licensing requirement (owner).
-- **Submission receipt:** none — not submitted.
+- **Highest verified milestone:** ready for owner submission — sections 1–6 pass on builder
+  evidence (official rules captured, video hosted and compliant, license confirmed,
+  submission pack prepared); 33/39 checks PASS, 0 FAIL, 3 BLOCKED, 3 UNTESTED.
+- **Release identity:** code commit `45b2e55fa7528032cb4522786e850b1625321db1` (runtime
+  identical to `d8be1af3fd05e1b8a81ea6ffa8b1ffc014617b65`); Render service
+  `srv-dcmopst6e07s73dg9i00`, verified deploy `dep-dcnpqv8m7kps738inio0` live
+  2026-12-26T10:58:16Z at `0666a75`; contract
+  `CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ`; demo video
+  https://youtu.be/j1jv9qqgAuA; event
+  https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail.
+- **Failed / untested IDs:** ENT-05, SUB-01, SUB-02 (BLOCKED — owner submitting directly via
+  DoraHacks); JUD-01, JUD-02, JUD-03 (UNTESTED — no independent tester).
+- **Evidence:** this file, `docs/event.md`, `docs/submission.md`, and `docs/evidence/*`.
+- **Remaining blockers:** owner DoraHacks submission and receipt capture (`ENT-05`,
+  `SUB-01`, `SUB-02`); independent judge test (`JUD-01`–`JUD-03`).
+- **Submission receipt:** none — not submitted; the owner is submitting directly.

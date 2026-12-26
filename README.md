@@ -2,9 +2,9 @@
 
 Programmable payment authorizations for recurring charges, one-off payments and delegated AI-agent spending.
 
-**Live app:** [mandate-f5uq.onrender.com](https://mandate-f5uq.onrender.com) · **Repository:** [github.com/greyw0rks/mandate](https://github.com/greyw0rks/mandate) · **Release code:** `45b2e55` (later commits change docs and metadata only) · **Network:** Stellar testnet only
+**Live app:** [mandate-f5uq.onrender.com](https://mandate-f5uq.onrender.com) · **Repository:** [github.com/greyw0rks/mandate](https://github.com/greyw0rks/mandate) · **Demo video:** [youtu.be/j1jv9qqgAuA](https://youtu.be/j1jv9qqgAuA) · **Event:** [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) ([rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules)) · **Release code:** `45b2e55` (later commits change docs and metadata only) · **Network:** Stellar testnet only
 
-> **Hackathon status — release candidate ready for submission.** The Definition-of-Done register records **31 PASS, 0 FAIL, 5 BLOCKED, 3 UNTESTED** out of 39 checks. The blockers are the unavailable official event rules / submission portal; the untested checks need a person outside the build to run the independent judge test. See [docs/evidence.md](docs/evidence.md) for every check, command and transaction hash.
+> **Hackathon status — ready for owner submission.** The Definition-of-Done register records **33 PASS, 0 FAIL, 3 BLOCKED, 3 UNTESTED** out of 39 checks. Official event rules are captured in [docs/event.md](docs/event.md) (the demo video is optional and MIT is permitted), and copy-ready BUIDL fields are in [docs/submission.md](docs/submission.md). The remaining blockers are the owner's DoraHacks submission (`ENT-05`, `SUB-01`, `SUB-02`); the untested checks need a person outside the build to run the independent judge test (`JUD-01`–`JUD-03`). See [docs/evidence.md](docs/evidence.md) for every check, command and transaction hash.
 
 MANDATE separates a reusable payment code from the authority to charge. A customer defines who may charge them, the maximum amount, billing interval, expiry and funding source; the merchant presents the code at checkout; and the customer explicitly approves the billing relationship before any money can move. After activation, the customer can pause, resume, edit or revoke the authorization at any time.
 
@@ -13,7 +13,7 @@ This repository ships two runtime modes:
 - **Live Stellar testnet mode** (`MANDATE_CHAIN_MODE=live`) — the Next.js API routes simulate, sign and submit Soroban contract transactions through Stellar RPC. The browser hydrates its state from `/api/v1/chain/snapshot` and never receives secret keys.
 - **Browser demo fallback** — when live mode is not configured (the server reports demo mode), the same product flows run against a `localStorage` ledger seeded with example merchants (ReelRank, Quill, Stack). If live mode is configured but Stellar RPC cannot be reached, the UI holds on a sync gate with a retry instead of silently showing demo data.
 
-Supporting documents: [architecture](docs/architecture.md) · [decisions and trade-offs](docs/decisions.md) · [demo script and reset](docs/demo.md) · [evidence register](docs/evidence.md).
+Supporting documents: [architecture](docs/architecture.md) · [decisions and trade-offs](docs/decisions.md) · [demo script and reset](docs/demo.md) · [event rules](docs/event.md) · [submission pack](docs/submission.md) · [evidence register](docs/evidence.md).
 
 ## Why build this?
 
@@ -22,6 +22,8 @@ Recurring payments normally work by handing a merchant a card or a billing agree
 MANDATE's observable outcome is narrow and testable: a customer creates a 15.00 USDC authorization, a merchant charges 15.00 successfully, and a later 40.00 charge — or a second charge in the same billing period — is rejected by the Soroban contract with the vault and merchant balances unchanged.
 
 This is a hackathon prototype built from the supplied brief and demo script. **We have not run an external user study yet**; the problem framing above is the product hypothesis, not field evidence. The Definition-of-Done register records the missing independent tester as `JUD-01`–`JUD-03`.
+
+**Who it is for:** consumers who want enforceable limits on recurring charges, merchants who want code-based checkout and consolidated settlement, AI agents that need bounded delegated budgets, and developers integrating through REST and signed webhooks.
 
 ## Verify it in two minutes
 
@@ -38,6 +40,8 @@ No account, wallet extension or API key is needed. Use the live testnet deployme
 Billing periods in the film and demo are **accelerated** so a rejection can be shown in one take. Contract rejection is enforced on-chain, not only in the UI. If Stellar RPC is slow, the UI shows a sync gate with **Retry live sync** instead of substituting seed data.
 
 ## Quick start
+
+**How to run (one command):** with Node.js 22+, `npm install && npm run dev` starts the demo in browser-fallback mode at `http://localhost:3000` with no secrets. For live Stellar testnet mode, follow [Live testnet setup](#live-testnet-setup) or use the hosted app above.
 
 Requires Node.js 22+ (built with Next.js 16.5.1), and the Stellar CLI (`stellar 30.0.1`) for live testnet deployment.
 
@@ -96,6 +100,8 @@ The deployed contract is mutable testnet state shared by the configured demo act
 | --- | --- |
 | Application | `https://mandate-f5uq.onrender.com` |
 | GitHub | `https://github.com/greyw0rks/mandate` |
+| Demo video | `https://youtu.be/j1jv9qqgAuA` (2:55, 1920×1080, 30 fps) |
+| Event | [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) · [Official Rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) |
 | Contract explorer | `https://lab.stellar.org/r/testnet/contract/CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ` |
 
 The Render service runs in live testnet mode against the production Convex deployment (`merry-stoat-904`). Free instances spin down after inactivity, so the first request may wait a few seconds while the server, Stellar RPC and Convex warm up.
@@ -329,14 +335,15 @@ node scripts/verify-integration-api.mjs
 - **Best-effort webhooks.** One retry on 5xx/timeout, no durable queue or dead-letter store. `webhook.test` is not a subscribable event filter.
 - **Developer surface is REST + webhooks.** API keys are operator-provisioned in `MANDATE_API_KEYS` with per-key merchant binding and scopes; there is no hosted self-service key console and there are no `@mandate/*` SDK packages.
 - **Shared mutable demo state.** The deployed testnet contract is shared and cannot be reset from the UI. Judges may see additional mandates or charges created by earlier reviewers.
-- **Independent review pending.** An outside tester has not yet run the judge flow (`JUD-01`–`JUD-03`), and the official event rules sheet / submission portal was unavailable while preparing this release (`SCP-02`, `ENT-03`, `ENT-05`, `SUB-01`, `SUB-02`).
+- **Owner submission pending.** Official event rules are captured in [docs/event.md](docs/event.md) and a copy-ready BUIDL pack is in [docs/submission.md](docs/submission.md); the owner is submitting directly, so portal completion and receipt capture remain open (`ENT-05`, `SUB-01`, `SUB-02`).
+- **Independent review pending.** An outside tester has not yet run the judge flow (`JUD-01`–`JUD-03`).
 
 Explicit exclusions and stack trade-offs are recorded in [docs/decisions.md](docs/decisions.md). The app uses custom CSS, React context and inline SVG instead of the brief's Tailwind/Radix/Motion/Three.js/D3/Zustand stack, and Next.js routes + Convex instead of Fastify/PostgreSQL/Prisma. The Soroban contract and Stellar SDK path are integrated live.
 
 ## Scope, provenance and credits
 
-- **Provenance:** Built for this hackathon; the first commit is dated 2026-12-24. No pre-existing application code or forks were reused. The demo film lives in a separate local project (`mandate-video`, 2:55, 1920×1080, 30 fps); see [docs/demo.md](docs/demo.md). The film uses recorded live-app captures and synthesized narration/score; the event's AI-disclosure rules are unknown and should be checked before submission.
+- **Provenance:** Built for this hackathon; the first commit is dated 2026-12-24 (within the 2026-12-14 → 2026-12-29 submission window). No pre-existing application code or forks were reused. The demo film lives in a separate local project (`mandate-video`, 2:55, 1920×1080, 30 fps) and is hosted at https://youtu.be/j1jv9qqgAuA; see [docs/demo.md](docs/demo.md). The film uses recorded live-app captures and synthesized narration/score. The event makes a demo video optional and sets no duration, format or AI-disclosure rules ([docs/event.md](docs/event.md)).
 - **Demo data is labelled.** ReelRank, Quill and Stack are demonstration merchants. Browser fallback mode uses a seeded `localStorage` ledger; live mode reads the Stellar testnet contract. Internal trials and synthetic fixtures are not counted as external usage.
 - **Credits:** MANDATE contributors. Third-party open-source dependencies: Next.js (MIT), React/React DOM (MIT), `@stellar/stellar-sdk` (Apache-2.0), Convex (Apache-2.0), `lucide-react` (ISC), `qrcode.react` (ISC), Fontsource packages (OFL-1.1).
-- **License:** MIT — see [LICENSE](LICENSE). Confirm the event's own licensing requirement when the official rules become available.
-- **Supporting docs:** [docs/architecture.md](docs/architecture.md), [docs/decisions.md](docs/decisions.md), [docs/demo.md](docs/demo.md), [docs/evidence.md](docs/evidence.md).
+- **License:** MIT — see [LICENSE](LICENSE). Official Rules §9 let the project stay under whatever license the entrant chooses, so MIT is compliant.
+- **Supporting docs:** [docs/architecture.md](docs/architecture.md), [docs/decisions.md](docs/decisions.md), [docs/demo.md](docs/demo.md), [docs/event.md](docs/event.md), [docs/submission.md](docs/submission.md), [docs/evidence.md](docs/evidence.md).

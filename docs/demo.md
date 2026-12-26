@@ -8,10 +8,12 @@
 | Length | 2:55 (175 s), 1920×1080, 30 fps, H.264 + AAC |
 | Files | `/home/greyw0rks/mandate-video/out/mandate-demo-1080p.mp4`; copy in Downloads (`MANDATE-demo-1080p.mp4`) |
 | Film project | `mandate-video` (separate project; HTML/CSS/Three.js composition + live app captures) |
-| Hosted URL | Pending upload — attach the MP4 at submission |
+| Hosted URL | https://youtu.be/j1jv9qqgAuA (YouTube; title "Mandate"; verified via oEmbed 2026-12-26) |
+| Event rule | Optional — the official Full Orbit rules set no duration, format or AI-disclosure limits ([docs/event.md](event.md)) |
 
 The film is a WHY-first interactive mini-documentary. Scene 6 (the $40 over-limit rejection)
-is the proof scene.
+is the proof scene. It is 2:55, 1920×1080, 30 fps (H.264 + AAC) and is hosted on YouTube at
+https://youtu.be/j1jv9qqgAuA.
 
 ### Scene map
 

@@ -1,0 +1,146 @@
+# Submission pack — Stellar Hacks: Full Orbit
+
+Prepared 2026-12-26 for the owner to paste into the DoraHacks BUIDL form. The
+build agent has **not** submitted the entry; the owner is submitting directly
+(see `docs/evidence.md` entries `ENT-05`, `SUB-01`, `SUB-02`).
+
+| Field | Value |
+| --- | --- |
+| Hackathon | Stellar Hacks: Full Orbit — The 2026 Year in Review Hackathon |
+| Event page | https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail |
+| Official rules | https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules |
+| Deadline | 2026-12-29 20:00 UTC per page structured data; the DoraHacks countdown is the official clock |
+| Track | None required (open theme and tech); choose an optional category only if the form asks |
+
+## Copy-ready fields
+
+**Project name:** MANDATE
+
+**Tagline:** Programmable payment authorizations for recurring charges, one-off
+payments and delegated AI-agent spending on Stellar.
+
+**One-line pitch:** Your money. Your rules. — a Soroban-enforced payment network
+where people and AI agents grant bounded, revocable spending permissions that
+merchants cannot exceed.
+
+**Repository:** https://github.com/greyw0rks/mandate (public, MIT)
+
+**Live demo:** https://mandate-f5uq.onrender.com (Stellar testnet, live mode; the
+free instance may take a few seconds to wake)
+
+**Demo video (optional):** https://youtu.be/j1jv9qqgAuA (2:55, 1920×1080, 30 fps)
+
+**Network:** Stellar testnet only
+
+**Contract ID:** `CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ`
+
+- Stellar Lab: https://lab.stellar.org/r/testnet/contract/CDOY36YEG5UHNZGLHJUH5CVL7PBQUD2LCO5ZOLVVWYUVVPYJVIRKKANJ
+- WASM hash: `4718b51f8af8e76dee21d6661a1db0a3083642f0c57381f5383b726bfa54fbc3`
+- Testnet USDC SAC: `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`
+
+**Example transactions (shared deployment contract):**
+
+- ReelRank 15.00 USDC charge: `646ea47f5a691d4c7067db71f6bfc9a13e7d4213181be97867577ed7a0eb00af`
+- Agent (Nova → Stack) 5.00 USDC charge: `1d380d41e8b70d6c115cf370b5edb7a3935ed0f87a806b488a0b1426c1b82199`
+- Batch settlement payout: `2557878504cc3e81673f2cbc9178b0a888665e50c663e0ba3021691a36f30c1c`
+- Fresh isolated-contract verification deploy tx: `5611f57c182ebb265312a3f670f31a59d4d43fc5e1e11ccca7ded189f7e3064b`
+
+**Short description:**
+
+MANDATE is a programmable payment authorization network on Stellar. A customer
+creates a reusable payment code that defines who may charge them, the maximum
+amount, billing interval, expiry and funding source. A merchant presents the code
+at checkout and the customer approves the billing relationship before money can
+move. Soroban enforces the limits atomically: a 15.00 USDC authorization accepts
+15.00, rejects a 40.00 charge, and rejects a second charge in the same billing
+period, leaving balances unchanged. The same model gives AI agents bounded,
+revocable budgets, and gives merchants consolidated settlement payouts.
+
+**Full description:**
+
+Recurring payments normally work by handing a merchant a card or a billing
+agreement that can charge up to the balance available, not up to what the
+customer actually approved. MANDATE makes the approved amount enforceable on
+chain.
+
+- **Consumers** create a 16-digit payment code with a per-charge cap, billing
+  period and expiry, then explicitly approve the billing relationship. They can
+  pause, edit or revoke the authorization at any time.
+- **Merchants** accept the code at a hosted checkout and submit charges through
+  the dashboard or the REST API. Over-limit, unauthorized-merchant, duplicate
+  invoice, paused/revoked and same-period charges are declined by the Soroban
+  contract with precise reasons.
+- **AI agents** receive delegated budgets with per-transaction limits, allowlists
+  and owner-approval thresholds; over-budget or non-allowlisted purchases fail.
+- **Settlement** aggregates confirmed merchant entitlements into a batch payout
+  transaction or independent merchant claim.
+- **Developers** integrate through a scoped Bearer-key REST API and HMAC-SHA256
+  signed webhooks, persisted in Convex.
+
+The app runs in live Stellar testnet mode: Next.js API routes build, simulate,
+sign and submit Soroban transactions through Stellar RPC; the Soroban contract is
+authoritative for balances, mandates, charges, agents and settlements; Convex
+stores supplemental journal records (hashes, history, pending approvals, webhook
+endpoints and delivery attempts). The browser never receives secret keys.
+
+**How to run:**
+
+Requires Node.js 22+ (built with Next.js 16.5.1); Stellar CLI 30.0.1 is needed
+only to deploy a fresh testnet contract.
+
+```bash
+git clone https://github.com/greyw0rks/mandate.git
+cd mandate
+npm ci
+npm run dev   # http://localhost:3000 — browser-fallback demo mode with no env
+```
+
+For live Stellar testnet mode, copy `.env.example` to `.env.local`, run
+`node scripts/deploy-testnet.mjs --build`, then `npm run dev`. Never commit
+`.env.local`. See the README sections "How to run", "Live testnet setup" and
+"Verify it in two minutes" for the full steps and the hosted testnet deployment.
+
+**What is unfinished or mocked (required disclosure):**
+
+- Stellar testnet only; no mainnet and no real funds.
+- Server-held testnet actor keys let a judge run the full journey without a
+  wallet. This is demo convenience, not production custody.
+- ReelRank, Quill and Stack are demonstration merchants.
+- No hosted self-service API-key console; keys are operator-provisioned in
+  `MANDATE_API_KEYS`.
+- REST + webhooks is the integration surface; there are no `@mandate/*` SDK
+  packages and no MCP server.
+- Settlement is manual (operator-triggered). Webhooks are best-effort (one retry,
+  no durable queue).
+- Browser-fallback mode uses a seeded `localStorage` ledger and is labelled in
+  the UI. Live mode never silently falls back to it.
+- The demo film uses accelerated billing periods and synthesized narration/score.
+- No independent judge test has been run (`JUD-01`–`JUD-03` are UNTESTED).
+- Shared mutable testnet contract state cannot be reset from the UI.
+
+**Team / payee:** Owner to fill (solo or team). Each winning project names one
+payee; the owner must confirm eligibility under Rules §3.
+
+**License:** MIT — the Official Rules let the repository stay under whatever
+license the entrant chooses.
+
+## Submission checklist (owner)
+
+1. [ ] Register or log in to DoraHacks and open https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail
+2. [ ] Create a BUIDL and paste the fields above.
+3. [ ] Confirm the deadline countdown in your session (structured data: 2026-12-29 20:00 UTC).
+4. [ ] Confirm the BUIDL form's required fields and any optional category/track; no track is required by the rules.
+5. [ ] Confirm personal/team eligibility under Rules §3.
+6. [ ] Open the repo, live demo, video, contract and transaction links in a private window (signed out).
+7. [ ] Submit before the deadline and save the confirmation ID, receipt or screenshot and timestamp.
+8. [ ] Reopen the submitted entry and check every saved answer and link (`SUB-02`).
+9. [ ] Record the confirmation details in `docs/evidence.md` (`SUB-01`, `SUB-02`).
+
+## Judging map
+
+| Criterion | Points | Evidence to point judges to |
+| --- | ---: | --- |
+| Working product | 30 | README two-minute verification; live https://mandate-f5uq.onrender.com; 33/33 UI audit, 30/30 local integration, 20/20 fresh-testnet verification; contract |
+| Innovation | 25 | Reusable payment code + customer-approved billing relationship + on-chain per-charge cap, billing period, expiry, agent budgets and consolidated settlement; 40.00 USDC and same-period charges are real contract rejections |
+| Market fit | 25 | Consumers, merchants, AI agents and developers; checkout, merchant console, agent console and settlement explorer; REST + HMAC webhooks |
+| Code quality | 20 | Contract tests 14/14, unit tests 24/24, typecheck/build clean, scoped API keys, ownership checks, Convex journal, evidence register and MIT license |

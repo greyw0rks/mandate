@@ -101,6 +101,7 @@ stack is smaller and keeps the parts that carry the product:
 | Dec 26 | Scoped-key ownership checks, fail-closed scopes, retry/pending reconciliation, 7-decimal rejection | Close authorization and chain-reliability gaps found in review. |
 | Dec 26 | UTC timestamp formatting | Fix SSR hydration mismatch between Render (UTC) and browsers east/west of UTC. |
 | Dec 26 | Unit tests (`tests/`), 30-check integration script, UI/demo audits | Definition-of-Done evidence. |
+| Dec 26 | Captured official Full Orbit rules, hosted demo video and prepared submission pack | Close the submission-readiness blockers (`docs/event.md`, `docs/submission.md`). |
 
 ## Explicit exclusions
 
@@ -116,13 +117,14 @@ stack is smaller and keeps the parts that carry the product:
 - The repository was created for this event; the first commit (`26dccf6`) is dated
   2026-12-24 and contains the initial MANDATE implementation.
 - No pre-existing application code or forks were reused. The demo film lives in a separate
-  local project (`/home/greyw0rks/mandate-video`) and is not required to run the app.
+  local project (`/home/greyw0rks/mandate-video`), is not required to run the app, and is
+  hosted at https://youtu.be/j1jv9qqgAuA.
 - Third-party dependencies are open source: Next.js (MIT), React/React DOM (MIT),
   `@stellar/stellar-sdk` (Apache-2.0), Convex (Apache-2.0), `lucide-react` (ISC),
   `qrcode.react` (ISC), Fontsource packages (OFL-1.1).
-- The repository is licensed under MIT (`LICENSE`, copyright 2026 MANDATE contributors). The
-  event's own licensing rule is still unknown until the official rules sheet is available;
-  confirm it before submission (recorded in `docs/evidence.md`).
+- The repository is licensed under MIT (`LICENSE`, copyright 2026 MANDATE contributors).
+  Official Rules §9 let the project stay under whatever license the entrant chooses, so MIT
+  is compliant (`docs/event.md`).
 
 ## Known limitations and next experiments
 
