@@ -330,10 +330,11 @@ node scripts/verify-integration-api.mjs
 
 - **Testnet only, not audited.** The repository is a hackathon prototype on Stellar testnet with testnet USDC. Do not use it for real funds or production custody.
 - **Server-held testnet signing keys.** The server signs for the configured demo actors so a reviewer can complete the journey without a wallet. The browser never receives secrets, but this is not production key management.
-- **Contract is authoritative.** Balances, mandates, charges, agents and settlements are read from the Soroban contract. Convex stores supplemental records (hashes, history, webhook attempts, pending approvals) and is not a second balance ledger.
+- **Contract is authoritative; Convex singleton journal.** Balances, mandates, charges, agents and settlements are read from the Soroban contract. Convex stores supplemental records (hashes, history, webhook attempts, pending approvals) in a single `journal` document (`live`) — a demo-grade singleton, not a multi-tenant data model and not a second balance ledger.
 - **Manual settlement.** Batch settlement and merchant claims are operator-triggered; there is no scheduler.
-- **Best-effort webhooks.** One retry on 5xx/timeout, no durable queue or dead-letter store. `webhook.test` is not a subscribable event filter.
-- **Developer surface is REST + webhooks.** API keys are operator-provisioned in `MANDATE_API_KEYS` with per-key merchant binding and scopes; there is no hosted self-service key console and there are no `@mandate/*` SDK packages.
+- **Best-effort webhooks with one retry.** One retry on 5xx/timeout, no durable queue or dead-letter store. `webhook.test` is not a subscribable event filter.
+- **Operator-provisioned API keys; no hosted key console.** Keys are provisioned in `MANDATE_API_KEYS` with per-key merchant binding and scopes; there is no self-service key-management console.
+- **REST + webhooks integration surface, no `@mandate/*` SDK packages.** The API and signed webhooks are the integration surface; no SDK packages or MCP server are shipped.
 - **Shared mutable demo state.** The deployed testnet contract is shared and cannot be reset from the UI. Judges may see additional mandates or charges created by earlier reviewers.
 - **Owner submission pending.** Official event rules are captured in [docs/event.md](docs/event.md) and a copy-ready BUIDL pack is in [docs/submission.md](docs/submission.md); the owner is submitting directly, so portal completion and receipt capture remain open (`ENT-05`, `SUB-01`, `SUB-02`).
 - **Independent review pending.** An outside tester has not yet run the judge flow (`JUD-01`–`JUD-03`).

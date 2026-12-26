@@ -100,23 +100,30 @@ For live Stellar testnet mode, copy `.env.example` to `.env.local`, run
 `.env.local`. See the README sections "How to run", "Live testnet setup" and
 "Verify it in two minutes" for the full steps and the hosted testnet deployment.
 
-**What is unfinished or mocked (required disclosure):**
+**Known product limits (required disclosure):**
 
 - Stellar testnet only; no mainnet and no real funds.
-- Server-held testnet actor keys let a judge run the full journey without a
-  wallet. This is demo convenience, not production custody.
+- Server-held testnet signing keys let a judge run the full journey without a
+  wallet; this is demo convenience, not production custody.
+- Convex stores supplemental records in a single `journal` singleton document,
+  not a multi-tenant data model (the Soroban contract is authoritative for
+  balances).
+- Settlement is manual (operator-triggered); there is no scheduler.
+- Webhooks are best-effort with one retry and no durable queue.
+- API keys are operator-provisioned in `MANDATE_API_KEYS`.
+- No hosted API-key console.
+- No `@mandate/*` SDK packages (or MCP server); REST + webhooks is the
+  integration surface.
+- Shared mutable demo state: the testnet contract cannot be reset from the UI
+  and may contain charges from earlier reviewers.
+
+**Additional demo disclosures:**
+
 - ReelRank, Quill and Stack are demonstration merchants.
-- No hosted self-service API-key console; keys are operator-provisioned in
-  `MANDATE_API_KEYS`.
-- REST + webhooks is the integration surface; there are no `@mandate/*` SDK
-  packages and no MCP server.
-- Settlement is manual (operator-triggered). Webhooks are best-effort (one retry,
-  no durable queue).
 - Browser-fallback mode uses a seeded `localStorage` ledger and is labelled in
   the UI. Live mode never silently falls back to it.
 - The demo film uses accelerated billing periods and synthesized narration/score.
 - No independent judge test has been run (`JUD-01`–`JUD-03` are UNTESTED).
-- Shared mutable testnet contract state cannot be reset from the UI.
 
 **Team / payee:** Owner to fill (solo or team). Each winning project names one
 payee; the owner must confirm eligibility under Rules §3.
